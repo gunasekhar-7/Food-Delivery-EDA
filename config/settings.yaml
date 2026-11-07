@@ -1,0 +1,45 @@
+# Central runtime configuration.
+# All paths are relative to the repository root; nothing is hard-coded in Python.
+
+paths:
+  raw: data/raw
+  reference: data/reference
+  staging: data/staging
+  processed: data/processed
+  sample: data/sample
+  reports: reports
+  figures: reports/figures
+  logs: reports/logs
+  quality: reports/quality
+  cleaning_log: reports/cleaning_log
+  insights: reports/business_insights
+  docs: docs
+
+files:
+  orders: orders.csv
+  restaurants: restaurants.csv
+  riders: riders.csv
+  customers: customers.csv
+  zones: zones.csv
+  calendar: calendar.csv
+
+reference_files:
+  orders_truth: orders_truth.csv
+  restaurants_truth: restaurants_truth.csv
+  riders_truth: riders_truth.csv
+  customers_truth: customers_truth.csv
+  zones_truth: zones_truth.csv
+  calendar_truth: calendar_truth.csv
+  defect_manifest: defect_manifest.csv
+
+tables:
+  - orders
+  - restaurants
+  - riders
+  - customers
+  - zones
+  - calendar
+
+run:
+  # Rows written to data/sample/ so the project can be run without a full generation.
+  sample_rows: 1000

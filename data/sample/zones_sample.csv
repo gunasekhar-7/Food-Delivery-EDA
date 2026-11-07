@@ -1,0 +1,13 @@
+zone_id,zone_name,city,zone_type,latitude,longitude,demand_weight,rider_supply_index
+Z01,Saket,Delhi NCR,mixed,28.5245,77.2066,1.3,0.95
+Z02,Sector 18 Noida,Delhi NCR,commercial,28.5708,77.3211,1.15,1.05
+Z03,Indirapuram,Delhi NCR,residential,28.6428,77.3717,0.85,0.8
+Z04,Gurugram Sector 29,Delhi NCR,commercial,28.4595,77.072,1.2,1.1
+Z05,Andheri West,Mumbai,mixed,19.1364,72.8296,1.35,1.0
+Z06,Powai,Mumbai,residential,19.1176,72.906,0.95,0.9
+Z07,Bandra East,Mumbai,commercial,19.0596,72.8479,1.1,0.85
+Z08,Thane West,Mumbai,residential,19.2183,72.9781,0.9,0.75
+Z09,Koramangala,Bengaluru,commercial,12.9352,77.6245,1.4,1.15
+Z10,HSR Layout,Bengaluru,residential,12.9121,77.6446,1.1,1.05
+Z11,Indiranagar,Bengaluru,mixed,12.9784,77.6408,1.2,1.0
+Z12,Whitefield,Bengaluru,residential,12.9698,77.75,1.0,0.85

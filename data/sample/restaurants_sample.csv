@@ -1,0 +1,61 @@
+restaurant_id,restaurant_name,cuisine_primary,zone_id,city,latitude,longitude,kitchen_capacity_per_hour,avg_prep_baseline_min,quality_score,commission_rate,onboarded_on,is_active
+R001,Green Express,Healthy Bowls,Z11,Bengaluru,12.971189,77.643303,28,8.8,3.69,0.264,2023-09-28 00:00:00,True
+R002,Grand Corner,Desserts,Z11,Bengaluru,12.978735,77.644787,38,7.8,4.48,0.271,2023-12-25 00:00:00,True
+R003,Saffron Cafe,Chinese,Z11,Bengaluru,12.972514,77.639839,33,16.6,4.42,0.195,2023-07-30 00:00:00,True
+R004,Fresh Kitchen Co.,Burger,Z04,Delhi NCR,28.458272,77.061938,39,11.6,4.0,0.189,2023-04-15 00:00:00,True
+R005,Nawabi Kitchen Co.,Rolls & Wraps,Z12,Bengaluru,12.971362,77.752321,38,5.6,4.18,0.171,2023-02-06 00:00:00,True
+R006,Coastal Kitchen,Pizza,Z02,Delhi NCR,28.571122,77.314538,36,14.9,3.9,0.273,2023-06-08 00:00:00,True
+R007,Nawabi Cafe,Chinese,Z12,Bengaluru,12.959971,77.749204,37,11.6,4.13,0.171,2024-02-04 00:00:00,True
+R008,Tandoor Corner,North Indian,Z09,Bengaluru,12.935365,77.633267,31,15.9,3.98,0.215,2023-04-07 00:00:00,True
+R009,Green Grill,North Indian,Z02,Delhi NCR,28.581463,77.321837,45,15.3,4.23,0.187,2023-10-31 00:00:00,True
+R010,Little Corner,Biryani,Z05,Mumbai,19.134716,72.83751,26,21.1,4.39,0.151,2023-07-04 00:00:00,True
+R011,Tandoor Cafe,North Indian,Z07,Mumbai,19.064442,72.85892,12,17.9,4.36,0.151,2023-08-07 00:00:00,True
+R012,Royal Kitchen Co.,Burger,Z02,Delhi NCR,28.571094,77.320252,20,11.9,4.09,0.253,2023-06-04 00:00:00,True
+R013,Nawabi Corner,North Indian,Z04,Delhi NCR,28.463765,77.070126,40,19.7,3.73,0.201,2023-05-05 00:00:00,True
+R014,Copper Kitchen Co.,North Indian,Z12,Bengaluru,12.977773,77.754645,12,16.7,4.17,0.206,2023-11-15 00:00:00,True
+R015,Green Cafe,Chinese,Z06,Mumbai,19.119256,72.906809,16,14.9,4.0,0.223,2023-12-15 00:00:00,True
+R016,Saffron Corner,Pizza,Z01,Delhi NCR,28.537748,77.208831,21,14.3,4.35,0.255,2023-11-16 00:00:00,True
+R017,Tiny Corner,Pizza,Z12,Bengaluru,12.966705,77.745343,13,14.4,4.18,0.265,2023-09-23 00:00:00,True
+R018,Blue Express,Rolls & Wraps,Z01,Delhi NCR,28.529417,77.212944,22,9.7,4.47,0.27,2023-03-12 00:00:00,True
+R019,Tandoor Kitchen Co.,Chinese,Z09,Bengaluru,12.93019,77.62538,16,12.1,4.5,0.181,2023-01-31 00:00:00,True
+R020,Copper Corner,South Indian,Z07,Mumbai,19.059325,72.853197,15,11.1,4.29,0.165,2023-08-02 00:00:00,True
+R021,Rustic Corner,North Indian,Z02,Delhi NCR,28.567392,77.317067,33,18.0,4.22,0.18,2023-08-30 00:00:00,True
+R022,Daily Express,North Indian,Z05,Mumbai,19.13263,72.829934,27,20.2,4.16,0.253,2023-09-19 00:00:00,True
+R023,Royal Cafe,Rolls & Wraps,Z10,Bengaluru,12.912524,77.638385,9,13.1,4.59,0.206,2023-01-03 00:00:00,True
+R024,Smoke Corner,Chinese,Z11,Bengaluru,12.973112,77.633094,42,15.3,4.08,0.196,2023-02-20 00:00:00,True
+R025,Spice Table,North Indian,Z01,Delhi NCR,28.539671,77.198604,23,16.8,4.52,0.237,2023-07-30 00:00:00,True
+R026,Coriander Grill,Burger,Z07,Mumbai,19.06214,72.852356,14,15.9,4.18,0.217,2023-11-16 00:00:00,True
+R027,Coastal Bistro,Burger,Z02,Delhi NCR,28.565753,77.316222,41,16.6,3.38,0.188,2023-08-31 00:00:00,True
+R028,Bombay Kitchen Co.,Pizza,Z07,Mumbai,19.055492,72.846259,29,16.0,3.73,0.268,2024-01-13 00:00:00,True
+R029,Blue Corner,Pizza,Z09,Bengaluru,12.942411,77.619129,30,16.1,4.21,0.215,2023-01-07 00:00:00,True
+R030,Grand House,Rolls & Wraps,Z10,Bengaluru,12.907821,77.652182,26,12.6,4.43,0.259,2023-06-08 00:00:00,True
+R031,Blue Grill,Burger,Z04,Delhi NCR,28.453824,77.085496,10,11.0,3.78,0.22,2023-07-31 00:00:00,True
+R032,Tiny Grill,Biryani,Z08,Mumbai,19.220357,72.973125,28,22.6,4.01,0.253,2023-10-01 00:00:00,True
+R033,Coriander Corner,North Indian,Z01,Delhi NCR,28.523197,77.217327,27,19.8,4.35,0.158,2023-05-06 00:00:00,True
+R034,Rustic Kitchen Co.,Rolls & Wraps,Z08,Mumbai,19.222001,72.978234,11,9.7,4.37,0.206,2023-02-26 00:00:00,True
+R035,Tiny Express,Burger,Z10,Bengaluru,12.904061,77.65491,35,8.6,3.68,0.227,2023-07-14 00:00:00,False
+R036,Fresh Cafe,North Indian,Z09,Bengaluru,12.934492,77.620165,42,16.4,4.1,0.185,2023-09-04 00:00:00,True
+R037,Golden Kitchen Co.,Pizza,Z01,Delhi NCR,28.52442,77.19809,11,16.3,3.74,0.181,2023-12-09 00:00:00,True
+R038,Nawabi Bistro,South Indian,Z11,Bengaluru,12.96886,77.639763,17,11.5,4.19,0.176,2023-09-15 00:00:00,True
+R039,Grand Kitchen,Burger,Z09,Bengaluru,12.947035,77.625893,12,9.3,3.97,0.207,2023-01-18 00:00:00,True
+R040,Grand Cafe,Biryani,Z01,Delhi NCR,28.536339,77.210435,12,21.9,4.52,0.154,2023-06-02 00:00:00,True
+R041,Spice Dhaba,Burger,Z03,Delhi NCR,28.647568,77.3685,14,8.6,4.25,0.221,2023-04-07 00:00:00,True
+R042,Daily Bistro,South Indian,Z11,Bengaluru,12.972692,77.644185,27,12.3,4.16,0.171,2023-06-08 00:00:00,True
+R043,Fresh Express,Biryani,Z08,Mumbai,19.214573,72.981999,35,21.8,3.9,0.219,2023-04-15 00:00:00,True
+R044,Fresh Table,South Indian,Z02,Delhi NCR,28.568014,77.316914,36,13.8,3.7,0.235,2023-06-03 00:00:00,True
+R045,Copper Kitchen,South Indian,Z09,Bengaluru,12.93613,77.63255,32,12.8,4.18,0.174,2023-09-23 00:00:00,True
+R046,Fresh Bistro,Desserts,Z10,Bengaluru,12.905624,77.644471,11,7.1,4.39,0.203,2024-02-01 00:00:00,True
+R047,blue kitchen,North Indian,Z04,Delhi NCR,28.461501,77.07898,45,17.2,3.92,0.179,2023-04-16 00:00:00,True
+R048,Little Bistro,Desserts,Z01,Delhi NCR,28.531946,77.197854,16,5.0,3.55,0.273,2023-04-04 00:00:00,True
+R049, Saffron House  ,Healthy Bowls,Z01,Delhi NCR,28.528976,77.211241,13,11.2,3.57,0.173,2023-06-23 00:00:00,True
+R050,Saffron Dhaba,South Indian,Z07,Mumbai,19.05804,72.850638,33,11.1,4.17,0.18,2024-01-01 00:00:00,False
+R051,Golden Corner,North Indian,Z07,Mumbai,19.072563,72.844422,21,15.9,3.53,0.226,2023-03-01 00:00:00,True
+R052,Coriander House,South Indian,Z03,Delhi NCR,28.639845,77.379808,21,7.7,4.59,0.264,2024-01-13 00:00:00,True
+R053,Blue Cafe,Chinese,Z05,Mumbai,19.137231,72.827564,20,16.9,4.37,0.26,2023-03-20 00:00:00,True
+R054,Coastal Cafe,Pizza,Z12,Bengaluru,12.970056,77.748223,11,15.1,3.8,0.24,2023-10-03 00:00:00,True
+R055,Grand Dhaba,Biryani,Z11,Bengaluru,12.976101,77.640585,20,21.5,3.85,0.181,2023-11-20 00:00:00,True
+R056,Daily Table,Rolls & Wraps,Z07,Mumbai,19.070363,72.836558,14,5.7,3.85,0.185,2023-11-23 00:00:00,True
+R057,Coastal Express,Pizza,Z12,Bengaluru,12.981109,77.742864,40,14.5,3.91,0.232,2024-01-12 00:00:00,True
+R058,Daily Kitchen Co.,Pizza,Z09,Bengaluru,12.934783,77.625775,22,15.9,4.47,0.195,2023-05-28 00:00:00,True
+R059,Coastal Corner,Pizza,Z11,Bengaluru,12.974762,77.640959,34,15.9,4.04,0.253,2024-02-04 00:00:00,True
+R060,Royal Table,Rolls & Wraps,Z09,Bengaluru,12.940618,77.622842,11,8.8,4.02,0.251,2023-03-17 00:00:00,True

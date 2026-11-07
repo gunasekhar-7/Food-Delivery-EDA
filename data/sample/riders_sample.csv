@@ -1,0 +1,201 @@
+rider_id,city,vehicle_type,joined_on,avg_rating,is_active
+RD001,Mumbai,Bike,2023-10-17 00:00:00,4.16,True
+RD002,Delhi NCR,Bike,2024-08-24 00:00:00,4.51,True
+RD003,Mumbai,Bike,2023-01-30 00:00:00,4.68,True
+RD004,Delhi NCR,Scooter,2023-05-14 00:00:00,4.3,True
+RD005,Bengaluru,Bike,2023-09-22 00:00:00,4.09,True
+RD006,Mumbai,Bike,2024-07-21 00:00:00,4.71,True
+RD007,Bengaluru,Bike,2022-10-14 00:00:00,4.17,True
+RD008,Delhi NCR,Bike,2023-01-27 00:00:00,4.52,True
+RD009,Mumbai,Scooter,2024-12-17 00:00:00,4.42,True
+RD010,Delhi NCR,Scooter,2023-08-06 00:00:00,4.59,True
+RD011,Mumbai,Bike,2022-06-12 00:00:00,4.21,True
+RD012,Delhi NCR,Bike,2022-09-28 00:00:00,4.59,True
+RD013,Delhi NCR,Bike,2024-10-03 00:00:00,4.77,True
+RD014,Bengaluru,Bike,2024-05-21 00:00:00,4.32,True
+RD015,Delhi NCR,Bicycle,2023-12-02 00:00:00,4.74,True
+RD016,Bengaluru,Bike,2024-07-23 00:00:00,4.56,True
+RD017,Bengaluru,Bicycle,2024-03-05 00:00:00,3.99,True
+RD018,Delhi NCR,Scooter,2024-11-10 00:00:00,4.56,True
+RD019,Delhi NCR,Electric Scooter,2023-12-02 00:00:00,4.06,True
+RD020,Mumbai,Scooter,2023-07-24 00:00:00,4.49,True
+RD021,Mumbai,Electric Scooter,2022-07-18 00:00:00,4.1,True
+RD022,Delhi NCR,Electric Scooter,2024-10-26 00:00:00,4.4,True
+RD023,Delhi NCR,Scooter,2022-12-07 00:00:00,4.46,True
+RD024,Delhi NCR,Bike,2023-03-31 00:00:00,4.42,True
+RD025,Mumbai,Bike,2022-06-10 00:00:00,3.99,True
+RD026,Bengaluru,Scooter,2023-12-19 00:00:00,4.3,True
+RD027,Bengaluru,Bike,2024-01-02 00:00:00,4.55,True
+RD028,Mumbai,Electric Scooter,2024-08-24 00:00:00,4.15,True
+RD029,Bengaluru,Scooter,2023-05-10 00:00:00,4.42,True
+RD030,Bengaluru,Bicycle,2024-06-17 00:00:00,4.23,True
+RD031,Delhi NCR,Electric Scooter,2022-06-21 00:00:00,4.33,True
+RD032,Delhi NCR,Bike,2024-07-10 00:00:00,4.72,True
+RD033,Bengaluru,Scooter,2024-01-30 00:00:00,4.1,True
+RD034,Mumbai,Bike,2023-01-22 00:00:00,4.41,True
+RD035,Bengaluru,Bike,2022-06-09 00:00:00,4.69,True
+RD036,Bengaluru,Scooter,2024-11-06 00:00:00,4.43,True
+RD037,Delhi NCR,Bike,2024-07-24 00:00:00,4.69,True
+RD038,Delhi NCR,Bike,2024-10-13 00:00:00,4.54,True
+RD039,Bengaluru,Bike,2023-10-30 00:00:00,4.61,True
+RD040,Bengaluru,Electric Scooter,2023-12-15 00:00:00,4.41,True
+RD041,Bengaluru,Bike,2023-09-09 00:00:00,4.57,True
+RD042,Mumbai,Scooter,2024-06-20 00:00:00,4.48,True
+RD043,Bengaluru,Electric Scooter,2024-08-17 00:00:00,4.62,True
+RD044,Delhi NCR,Bike,2023-04-29 00:00:00,4.2,True
+RD045,Bengaluru,Bicycle,2024-11-30 00:00:00,4.34,True
+RD046,Bengaluru,Scooter,2024-07-15 00:00:00,4.43,False
+RD047,Mumbai,Electric Scooter,2024-06-24 00:00:00,4.49,True
+RD048,Delhi NCR,Scooter,2024-07-20 00:00:00,4.47,True
+RD049,Mumbai,Scooter,2023-03-20 00:00:00,4.8,True
+RD050,Delhi NCR,Scooter,2024-06-17 00:00:00,4.81,False
+RD051,Bengaluru,Bike,2022-10-25 00:00:00,4.32,True
+RD052,Bengaluru,Scooter,2024-12-11 00:00:00,4.52,False
+RD053,Delhi NCR,Bike,2023-09-25 00:00:00,4.43,True
+RD054,Bengaluru,Bike,2022-07-05 00:00:00,4.39,True
+RD055,Delhi NCR,Bike,2022-10-21 00:00:00,4.18,True
+RD056,Bengaluru,Bike,2023-01-31 00:00:00,4.43,True
+RD057,Mumbai,Bike,2024-04-29 00:00:00,4.13,True
+RD058,Mumbai,Bike,2023-04-06 00:00:00,4.29,True
+RD059,Mumbai,Bike,2024-06-23 00:00:00,4.47,True
+RD060,Delhi NCR,Scooter,2022-06-26 00:00:00,4.08,True
+RD061,Delhi NCR,Scooter,2024-03-13 00:00:00,4.67,True
+RD062,Bengaluru,Bicycle,2024-12-16 00:00:00,4.07,True
+RD063,Bengaluru,Bike,2024-05-12 00:00:00,4.54,True
+RD064,Delhi NCR,Bike,2022-09-09 00:00:00,4.94,True
+RD065,Bengaluru,Bike,2022-12-27 00:00:00,4.32,True
+RD066,Bengaluru,Bike,2024-12-15 00:00:00,4.44,True
+RD067,Delhi NCR,Bike,2023-01-25 00:00:00,4.63,True
+RD068,Mumbai,Bike,2023-08-03 00:00:00,4.52,True
+RD069,Mumbai,Scooter,2023-05-15 00:00:00,4.2,True
+RD070,Delhi NCR,Bicycle,2023-12-25 00:00:00,4.62,True
+RD071,Bengaluru,Bicycle,2024-09-30 00:00:00,4.38,True
+RD072,Bengaluru,Scooter,2023-05-26 00:00:00,4.24,True
+RD073,Mumbai,Bike,2024-12-31 00:00:00,4.33,True
+RD074,Mumbai,Bike,2024-11-06 00:00:00,4.49,True
+RD075,Bengaluru,Bike,2023-06-28 00:00:00,3.99,True
+RD076,Mumbai,Bike,2022-11-25 00:00:00,4.69,True
+RD077,Delhi NCR,Bike,2022-07-09 00:00:00,4.48,True
+RD078,Bengaluru,Bicycle,2024-03-14 00:00:00,4.52,False
+RD079,Delhi NCR,Bike,2023-02-16 00:00:00,4.56,True
+RD080,Mumbai,Bicycle,2022-10-15 00:00:00,4.67,True
+RD081,Bengaluru,Electric Scooter,2024-02-29 00:00:00,4.2,True
+RD082,Mumbai,Bike,2024-03-14 00:00:00,4.5,True
+RD083,Mumbai,Bike,2023-05-13 00:00:00,4.78,True
+RD084,Delhi NCR,Scooter,2023-06-25 00:00:00,4.44,True
+RD085,Delhi NCR,Electric Scooter,2022-12-14 00:00:00,4.6,True
+RD086,Bengaluru,Bike,2024-02-15 00:00:00,4.19,True
+RD087,Bengaluru,Bike,2024-12-08 00:00:00,4.64,True
+RD088,Delhi NCR,Bicycle,2022-11-20 00:00:00,4.17,True
+RD089,Delhi NCR,Bike,2022-10-04 00:00:00,4.45,True
+RD090,Delhi NCR,Bike,2024-12-30 00:00:00,4.52,True
+RD091,Mumbai,Bike,2023-10-20 00:00:00,4.42,True
+RD092,Mumbai,Electric Scooter,2024-02-15 00:00:00,4.57,False
+RD093,Delhi NCR,Scooter,2023-09-28 00:00:00,4.63,True
+RD094,Bengaluru,Bicycle,2022-08-24 00:00:00,4.84,True
+RD095,Bengaluru,Scooter,2023-11-07 00:00:00,4.0,True
+RD096,Delhi NCR,Bike,2022-08-23 00:00:00,4.45,True
+RD097,Mumbai,Bicycle,2022-08-17 00:00:00,4.55,True
+RD098,Delhi NCR,Electric Scooter,2024-01-06 00:00:00,4.49,True
+RD099,Mumbai,Bike,2024-01-10 00:00:00,4.57,False
+RD100,Delhi NCR,Scooter,2022-10-06 00:00:00,4.36,True
+RD101,Delhi NCR,Bike,2023-03-15 00:00:00,4.0,True
+RD102,Mumbai,Bicycle,2023-08-14 00:00:00,4.84,True
+RD103,Delhi NCR,Bike,2023-01-20 00:00:00,4.39,True
+RD104,Mumbai,Bike,2024-12-22 00:00:00,4.23,True
+RD105,Bengaluru,Bike,2024-07-22 00:00:00,4.57,True
+RD106,Bengaluru,Bike,2023-04-16 00:00:00,4.61,True
+RD107,Delhi NCR,Scooter,2023-11-19 00:00:00,4.57,True
+RD108,Delhi NCR,Bike,2022-08-29 00:00:00,4.61,True
+RD109,Bengaluru,Bike,2024-07-15 00:00:00,4.08,True
+RD110,Bengaluru,Bike,2024-12-10 00:00:00,4.46,True
+RD111,Delhi NCR,Bicycle,2022-12-25 00:00:00,4.18,True
+RD112,Bengaluru,Scooter,2023-06-04 00:00:00,4.6,True
+RD113,Bengaluru,Bike,2022-12-23 00:00:00,4.36,True
+RD114,Delhi NCR,Bike,2023-03-16 00:00:00,4.41,True
+RD115,Delhi NCR,Electric Scooter,2023-02-28 00:00:00,4.95,True
+RD116,Mumbai,Bike,2023-07-09 00:00:00,4.24,True
+RD117,Delhi NCR,Bike,2022-09-17 00:00:00,4.43,True
+RD118,Delhi NCR,Scooter,2023-11-14 00:00:00,4.62,True
+RD119,Mumbai,Scooter,2024-12-25 00:00:00,4.54,True
+RD120,Bengaluru,Electric Scooter,2024-03-10 00:00:00,4.55,False
+RD121,Delhi NCR,Bike,2023-03-15 00:00:00,4.76,True
+RD122,Mumbai,Bike,2024-06-25 00:00:00,4.62,True
+RD123,Delhi NCR,Bike,2023-11-06 00:00:00,4.63,True
+RD124,Mumbai,Bicycle,2022-09-02 00:00:00,4.66,True
+RD125,Bengaluru,Electric Scooter,2023-11-02 00:00:00,4.6,True
+RD126,Delhi NCR,Scooter,2024-07-11 00:00:00,4.22,True
+RD127,Bengaluru,Electric Scooter,2022-07-20 00:00:00,4.4,True
+RD128,Mumbai,Bicycle,2024-10-24 00:00:00,4.43,True
+RD129,Delhi NCR,Scooter,2023-04-11 00:00:00,4.58,False
+RD130,Bengaluru,Scooter,2024-09-28 00:00:00,4.7,True
+RD131,Delhi NCR,Electric Scooter,2024-03-06 00:00:00,4.54,True
+RD132,Delhi NCR,Scooter,2024-11-15 00:00:00,4.14,True
+RD133,Delhi NCR,Electric Scooter,2023-03-11 00:00:00,4.39,True
+RD134,Delhi NCR,Bike,2022-06-18 00:00:00,4.63,True
+RD135,Delhi NCR,Scooter,2023-08-19 00:00:00,4.57,True
+RD136,Bengaluru,Bike,2022-09-10 00:00:00,4.35,True
+RD137,Delhi NCR,Electric Scooter,2023-01-06 00:00:00,4.03,True
+RD138,Delhi NCR,Bike,2023-02-16 00:00:00,4.55,False
+RD139,Delhi NCR,Scooter,2022-06-25 00:00:00,4.72,False
+RD140,Bengaluru,Bike,2023-07-20 00:00:00,4.46,True
+RD141,Mumbai,Bike,2023-02-13 00:00:00,4.76,True
+RD142,Bengaluru,Bike,2024-12-15 00:00:00,4.26,True
+RD143,Delhi NCR,Scooter,2024-05-11 00:00:00,4.52,False
+RD144,Bengaluru,Bike,2022-12-21 00:00:00,4.51,True
+RD145,Mumbai,Scooter,2022-12-30 00:00:00,4.95,True
+RD146,Delhi NCR,Scooter,2024-11-02 00:00:00,4.19,True
+RD147,Delhi NCR,Scooter,2022-07-12 00:00:00,4.53,True
+RD148,Bengaluru,Scooter,2023-05-06 00:00:00,4.61,True
+RD149,Mumbai,Electric Scooter,2024-12-27 00:00:00,4.26,True
+RD150,Mumbai,Bike,2024-04-27 00:00:00,4.61,True
+RD151,Delhi NCR,Bike,2022-10-02 00:00:00,4.3,True
+RD152,Delhi NCR,Bike,2023-11-14 00:00:00,4.45,True
+RD153,Delhi NCR,Bike,2022-09-23 00:00:00,4.41,True
+RD154,Delhi NCR,Bike,2022-10-31 00:00:00,4.25,True
+RD155,Mumbai,Bike,2022-09-17 00:00:00,4.08,True
+RD156,Delhi NCR,Scooter,2023-04-03 00:00:00,4.49,True
+RD157,Mumbai,Bike,2023-07-04 00:00:00,4.74,True
+RD158,Mumbai,Bike,2024-10-12 00:00:00,4.39,True
+RD159,Delhi NCR,Scooter,2023-08-12 00:00:00,4.13,True
+RD160,Delhi NCR,Bicycle,2022-10-24 00:00:00,4.61,True
+RD161,Mumbai,Scooter,2024-04-08 00:00:00,4.15,True
+RD162,Bengaluru,Bike,2023-10-06 00:00:00,4.76,False
+RD163,Bengaluru,Scooter,2024-03-23 00:00:00,4.47,True
+RD164,Bengaluru,Bike,2024-01-20 00:00:00,4.54,True
+RD165,Mumbai,Scooter,2022-11-20 00:00:00,4.11,True
+RD166,Bengaluru,Bike,2024-03-21 00:00:00,4.19,False
+RD167,Delhi NCR,Scooter,2023-06-08 00:00:00,4.27,True
+RD168,Bengaluru,Scooter,2023-12-30 00:00:00,4.55,True
+RD169,Delhi NCR,Electric Scooter,2024-01-07 00:00:00,4.12,True
+RD170,Delhi NCR,Scooter,2023-04-01 00:00:00,4.16,True
+RD171,Mumbai,Electric Scooter,2023-05-26 00:00:00,4.23,True
+RD172,Mumbai,Bike,2023-08-01 00:00:00,4.41,True
+RD173,Bengaluru,Scooter,2024-01-12 00:00:00,4.15,True
+RD174,Bengaluru,Bike,2022-12-09 00:00:00,4.29,True
+RD175,Delhi NCR,Bike,2024-12-31 00:00:00,4.84,True
+RD176,Mumbai,Bicycle,2024-05-07 00:00:00,4.64,True
+RD177,Delhi NCR,Scooter,2024-06-19 00:00:00,4.63,True
+RD178,Delhi NCR,Bike,2022-12-26 00:00:00,4.17,False
+RD179,Bengaluru,Bike,2023-08-01 00:00:00,4.09,True
+RD180,Delhi NCR,Scooter,2022-08-06 00:00:00,3.91,True
+RD181,Delhi NCR,Bike,2024-08-10 00:00:00,4.95,True
+RD182,Delhi NCR,Bicycle,2024-03-07 00:00:00,4.54,True
+RD183,Delhi NCR,Bike,2022-12-10 00:00:00,4.26,False
+RD184,Mumbai,Bicycle,2024-05-03 00:00:00,4.57,True
+RD185,Bengaluru,Scooter,2023-03-10 00:00:00,4.08,True
+RD186,Delhi NCR,Scooter,2024-12-24 00:00:00,4.5,True
+RD187,Delhi NCR,Scooter,2022-09-09 00:00:00,4.47,True
+RD188,Mumbai,Bike,2023-02-07 00:00:00,4.74,True
+RD189,Delhi NCR,Bike,2023-10-12 00:00:00,4.25,True
+RD190,Mumbai,Bicycle,2024-02-03 00:00:00,4.45,True
+RD191,Mumbai,Bicycle,2024-05-18 00:00:00,4.3,True
+RD192,Mumbai,Bike,2022-08-24 00:00:00,4.46,True
+RD193,Delhi NCR,Bike,2023-01-04 00:00:00,4.3,True
+RD194,Mumbai,Scooter,2023-07-21 00:00:00,4.28,True
+RD195,Bengaluru,Bicycle,2024-02-24 00:00:00,4.56,True
+RD196,Delhi NCR,Scooter,2023-08-28 00:00:00,4.71,True
+RD197,Bengaluru,Bike,2023-06-29 00:00:00,4.52,True
+RD198,Delhi NCR,Bike,2024-09-12 00:00:00,4.46,False
+RD199,Delhi NCR,Bike,2023-02-11 00:00:00,4.66,True
+RD200,Bengaluru,Bike,2023-05-25 00:00:00,4.62,True

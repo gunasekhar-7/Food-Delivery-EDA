@@ -1,0 +1,116 @@
+"""Filesystem, hashing and run-manifest helpers.
+
+The manifest is the audit trail for the project: every generated file is
+recorded with its row count, byte size and SHA-256 digest, so a reviewer (or a
+test) can prove that the dataset in front of them is the one the config
+describes.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import platform
+import sys
+from dataclasses import dataclass, field
+from datetime import UTC, datetime
+from pathlib import Path
+from typing import Any
+
+import pandas as pd
+
+from fooddelivery import __version__
+
+
+def ensure_dir(path: Path) -> Path:
+    """Create ``path`` (and parents) and return it."""
+    path.mkdir(parents=True, exist_ok=True)
+    return path
+
+
+def sha256_file(path: Path, chunk_size: int = 1 << 20) -> str:
+    """Return the hex SHA-256 digest of a file."""
+    digest = hashlib.sha256()
+    with path.open("rb") as handle:
+        for chunk in iter(lambda: handle.read(chunk_size), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def write_csv(df: pd.DataFrame, path: Path) -> dict[str, Any]:
+    """Write a dataframe as UTF-8 CSV and return its file record."""
+    ensure_dir(path.parent)
+    df.to_csv(path, index=False, encoding="utf-8", lineterminator="\n")
+    return {
+        "path": path.as_posix(),
+        "rows": int(len(df)),
+        "columns": int(df.shape[1]),
+        "bytes": path.stat().st_size,
+        "sha256": sha256_file(path),
+    }
+
+
+def read_csv(path: Path, **kwargs: Any) -> pd.DataFrame:
+    """Read a CSV as UTF-8, raising a clear error when it is absent."""
+    if not path.is_file():
+        raise FileNotFoundError(f"Expected dataset file is missing: {path}")
+    return pd.read_csv(path, encoding="utf-8", **kwargs)
+
+
+def write_json(payload: dict[str, Any], path: Path) -> Path:
+    """Write an indented, sorted JSON document."""
+    ensure_dir(path.parent)
+    path.write_text(json.dumps(payload, indent=2, sort_keys=True, default=str) + "\n", encoding="utf-8")
+    return path
+
+
+def read_json(path: Path) -> dict[str, Any]:
+    """Read a JSON document."""
+    if not path.is_file():
+        raise FileNotFoundError(f"Expected metadata file is missing: {path}")
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def utc_now() -> str:
+    """Return an ISO-8601 UTC timestamp."""
+    return datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def format_datetime(series: pd.Series, fmt: str = "%Y-%m-%d %H:%M:%S") -> pd.Series:
+    """Format a datetime column as fixed-width strings (NaT becomes empty)."""
+    return series.dt.strftime(fmt).fillna("")
+
+
+@dataclass
+class RunManifest:
+    """Records what one CLI invocation did, for auditability."""
+
+    command: str
+    seed: int | None = None
+    parameters: dict[str, Any] = field(default_factory=dict)
+    outputs: dict[str, Any] = field(default_factory=dict)
+    notes: list[str] = field(default_factory=list)
+    started_at: str = field(default_factory=utc_now)
+
+    def finish(self) -> dict[str, Any]:
+        """Return the manifest payload with timing and environment details."""
+        return {
+            "command": self.command,
+            "package_version": __version__,
+            "started_at": self.started_at,
+            "finished_at": utc_now(),
+            "seed": self.seed,
+            "parameters": self.parameters,
+            "outputs": self.outputs,
+            "notes": self.notes,
+            "environment": {
+                "python": sys.version.split()[0],
+                "pandas": pd.__version__,
+                "platform": platform.platform(),
+            },
+        }
+
+    def write(self, log_dir: Path, label: str) -> Path:
+        """Persist the manifest next to the run logs."""
+        stamp = datetime.now().strftime("%Y%m%dT%H%M%S")
+        return write_json(self.finish(), log_dir / f"run_{stamp}_{label}.json")

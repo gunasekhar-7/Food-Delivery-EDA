@@ -1,0 +1,166 @@
+# Canonical data contract for the Food Delivery Analytics platform.
+#
+# This file is the SINGLE SOURCE OF TRUTH for:
+#   * the schema validation layer (src/fooddelivery/validation/schema.py)
+#   * the generated data dictionary (docs/DATA_DICTIONARY.md)
+#   * the tests that assert the generator honours the contract
+#
+# It describes the CANONICAL (clean) shape a table must have after cleaning.
+# The raw files deliberately violate it - that is the point of Phase 2.
+#
+# dtype families: string | int | float | datetime | date | bool
+#   "date" columns are stored as midnight-normalised datetimes.
+#
+# Constraints:
+#   nullable: false -> no missing values allowed in canonical data
+#   domain: list of allowed categorical values
+#   min / max: inclusive numeric or datetime bounds
+
+version: "1.0.0"
+description: >
+  Canonical contract for the six raw tables of the Food Delivery Analytics
+  platform. Raw files preserve every column but intentionally contain dirty
+  values (formats, casing, duplicates, invalid entries); see
+  docs/DATA_GENERATION.md for the defect catalogue.
+
+tables:
+
+  zones:
+    grain: one row per delivery zone
+    primary_key: zone_id
+    description: Delivery zones served by the platform, with demand and rider-supply indices.
+    columns:
+      zone_id:            { dtype: string, nullable: false, description: "Unique zone identifier (Z01..Z12)." }
+      zone_name:          { dtype: string, nullable: false, description: "Human-readable zone name (city district)." }
+      city:               { dtype: string, nullable: false, description: "City the zone belongs to." }
+      zone_type:          { dtype: string, nullable: false, domain: [residential, commercial, mixed], description: "Dominant land use of the zone." }
+      latitude:           { dtype: float,  nullable: false, description: "Zone centroid latitude (decimal degrees)." }
+      longitude:          { dtype: float,  nullable: false, description: "Zone centroid longitude (decimal degrees)." }
+      demand_weight:      { dtype: float,  nullable: false, min: 0.1, max: 3.0, description: "Relative order-demand intensity of the zone." }
+      rider_supply_index: { dtype: float,  nullable: false, min: 0.1, max: 3.0, description: "Rider availability relative to demand (1.0 = balanced)." }
+
+  restaurants:
+    grain: one row per restaurant
+    primary_key: restaurant_id
+    description: Restaurant master data, including kitchen capacity and quality score.
+    columns:
+      restaurant_id:             { dtype: string, nullable: false, description: "Unique restaurant identifier (R001..R060)." }
+      restaurant_name:           { dtype: string, nullable: false, description: "Restaurant brand name." }
+      cuisine_primary:           { dtype: string, nullable: false, description: "Primary cuisine the restaurant serves." }
+      zone_id:                   { dtype: string, nullable: false, description: "Zone the restaurant is located in." }
+      city:                      { dtype: string, nullable: false, description: "City the restaurant operates in." }
+      latitude:                  { dtype: float,  nullable: false, description: "Restaurant latitude (decimal degrees)." }
+      longitude:                 { dtype: float,  nullable: false, description: "Restaurant longitude (decimal degrees)." }
+      kitchen_capacity_per_hour: { dtype: int,    nullable: false, min: 5, max: 60, description: "Orders the kitchen can produce per hour." }
+      avg_prep_baseline_min:     { dtype: float,  nullable: false, min: 4, max: 45, description: "Uncongested baseline preparation time in minutes." }
+      quality_score:             { dtype: float,  nullable: false, min: 1.0, max: 5.0, description: "Latent food-quality score used by the rating model." }
+      commission_rate:           { dtype: float,  nullable: false, min: 0.0, max: 0.5, description: "Platform commission rate on the food subtotal." }
+      onboarded_on:              { dtype: date,   nullable: false, description: "Date the restaurant joined the platform." }
+      is_active:                 { dtype: bool,   nullable: false, description: "Whether the restaurant is currently accepting orders." }
+
+  riders:
+    grain: one row per delivery partner
+    primary_key: rider_id
+    description: Delivery partners, their vehicle type and tenure.
+    columns:
+      rider_id:     { dtype: string, nullable: false, description: "Unique delivery-partner identifier (RD001..RD200)." }
+      city:         { dtype: string, nullable: false, description: "City the rider operates in." }
+      vehicle_type: { dtype: string, nullable: false, domain: [Bike, Scooter, Electric Scooter, Bicycle], description: "Vehicle used for deliveries." }
+      joined_on:    { dtype: date,   nullable: false, description: "Date the rider joined the platform." }
+      avg_rating:   { dtype: float,  nullable: false, min: 1.0, max: 5.0, description: "Rolling average rider rating." }
+      is_active:    { dtype: bool,   nullable: false, description: "Whether the rider is currently active." }
+
+  customers:
+    grain: one row per customer account
+    primary_key: customer_id
+    description: Customer accounts, home zone and loyalty tier.
+    columns:
+      customer_id:   { dtype: string, nullable: false, description: "Unique customer identifier (C00001..C09000)." }
+      signup_date:   { dtype: date,   nullable: false, description: "Date the customer created the account." }
+      home_zone_id:  { dtype: string, nullable: false, description: "Zone of the customer's default delivery address." }
+      city:          { dtype: string, nullable: false, description: "City of the customer's default address." }
+      customer_tier: { dtype: string, nullable: false, domain: [new, returning, loyal], description: "Loyalty segment based on order history." }
+      is_subscriber: { dtype: bool,   nullable: false, description: "Whether the customer holds a delivery subscription." }
+
+  calendar:
+    grain: one row per calendar date
+    primary_key: calendar_date
+    description: Date dimension with weekend, holiday, festival and payday flags.
+    columns:
+      calendar_date:    { dtype: date,   nullable: false, description: "Calendar date." }
+      day_of_week:      { dtype: string, nullable: false, description: "Weekday name (Monday..Sunday)." }
+      is_weekend:       { dtype: bool,   nullable: false, description: "Saturday or Sunday." }
+      is_holiday:       { dtype: bool,   nullable: false, description: "Public holiday flag." }
+      holiday_name:     { dtype: string, nullable: true,  description: "Public holiday name when applicable." }
+      is_festival:      { dtype: bool,   nullable: false, description: "High-intensity festival flag (demand uplift)." }
+      festival_name:    { dtype: string, nullable: true,  description: "Festival name when applicable." }
+      is_payday_window: { dtype: bool,   nullable: false, description: "Day 28-31 or 1-3 of the month (salary-credit window)." }
+      month:            { dtype: int,    nullable: false, min: 1, max: 12, description: "Month number." }
+      quarter:          { dtype: int,    nullable: false, min: 1, max: 4, description: "Calendar quarter." }
+      year:             { dtype: int,    nullable: false, min: 2024, max: 2025, description: "Calendar year." }
+
+  orders:
+    grain: one row per order
+    primary_key: order_id
+    description: >
+      Order fact table. One row per placed order regardless of outcome.
+      Cancelled, rejected and failed orders retain financial fields (the
+      customer was charged and refunded off-platform) but have no delivery
+      timings and no rating.
+    columns:
+      order_id:                  { dtype: string, nullable: false, description: "Unique order identifier (ORD-YYYY-NNNNNN)." }
+      customer_id:               { dtype: string, nullable: false, description: "Customer who placed the order (FK customers)." }
+      restaurant_id:             { dtype: string, nullable: false, description: "Restaurant fulfilling the order (FK restaurants)." }
+      rider_id:                  { dtype: string, nullable: true,  description: "Assigned delivery partner (FK riders); null when never assigned." }
+      zone_id:                   { dtype: string, nullable: false, description: "Delivery zone of the order (FK zones)." }
+      delivery_latitude:         { dtype: float,  nullable: false, description: "Delivery address latitude." }
+      delivery_longitude:        { dtype: float,  nullable: false, description: "Delivery address longitude." }
+      order_placed_at:           { dtype: datetime, nullable: false, description: "Timestamp the order was placed (local IST, naive)." }
+      order_accepted_at:         { dtype: datetime, nullable: true,  description: "Timestamp the restaurant accepted the order." }
+      prep_completed_at:         { dtype: datetime, nullable: true,  description: "Timestamp the kitchen finished preparation." }
+      picked_up_at:              { dtype: datetime, nullable: true,  description: "Timestamp the rider collected the order." }
+      delivered_at:              { dtype: datetime, nullable: true,  description: "Timestamp the order reached the customer." }
+      cancelled_at:              { dtype: datetime, nullable: true,  description: "Timestamp the order was cancelled, rejected or failed." }
+      order_status:              { dtype: string, nullable: false, domain: [Delivered, Cancelled by Customer, Cancelled by Restaurant, Rejected, No Rider Found, Failed], description: "Final outcome of the order." }
+      cancellation_reason:       { dtype: string, nullable: true,  description: "Reason recorded for non-delivered orders." }
+      delivery_mode:             { dtype: string, nullable: false, domain: [Platform Rider, Restaurant Rider], description: "Who performed the delivery." }
+      distance_km:               { dtype: float,  nullable: false, min: 0.3, max: 25.0, description: "Road distance from restaurant to customer in km." }
+      item_count:                { dtype: int,    nullable: false, min: 1, max: 6, description: "Number of line items in the order." }
+      items_summary:             { dtype: string, nullable: false, description: "Flattened item list, e.g. '1 x Paneer Butter Masala, 2 x Naan'." }
+      cuisine:                   { dtype: string, nullable: false, description: "Cuisine of the restaurant for this order." }
+      subtotal:                  { dtype: float,  nullable: false, min: 0.0, description: "Food value before charges and discounts (INR)." }
+      packaging_charge:          { dtype: float,  nullable: false, min: 0.0, description: "Packaging charge (INR)." }
+      delivery_fee:              { dtype: float,  nullable: false, min: 0.0, description: "Delivery fee charged to the customer (INR)." }
+      discount:                  { dtype: float,  nullable: false, min: 0.0, description: "Promotional discount applied (INR)." }
+      tax:                       { dtype: float,  nullable: false, min: 0.0, description: "Taxes collected on the order (INR)." }
+      total_amount:              { dtype: float,  nullable: false, min: 0.0, description: "Amount payable = subtotal + packaging + delivery fee + tax - discount (INR)." }
+      payment_method:            { dtype: string, nullable: false, domain: [UPI, Credit Card, Debit Card, Wallet, Cash on Delivery], description: "Payment instrument used." }
+      promo_code:                { dtype: string, nullable: true,  description: "Promo code applied, if any." }
+      preparation_time_min:      { dtype: float,  nullable: true,  min: 0.0, max: 120.0, description: "Restaurant preparation duration (accept to prep complete)." }
+      rider_assignment_wait_min: { dtype: float,  nullable: true,  min: 0.0, max: 30.0,  description: "Time from order placement to rider assignment." }
+      pickup_wait_min:           { dtype: float,  nullable: true,  min: 0.0, max: 30.0,  description: "Rider wait at the restaurant after preparation." }
+      last_mile_time_min:        { dtype: float,  nullable: true,  min: 0.0, max: 120.0, description: "Pickup to delivery duration." }
+      total_time_min:            { dtype: float,  nullable: true,  min: 0.0, max: 180.0, description: "Placement to delivery duration." }
+      promised_eta_min:          { dtype: int,    nullable: false, min: 10, max: 90, description: "ETA shown to the customer at checkout." }
+      weather:                   { dtype: string, nullable: false, domain: [Clear, Cloudy, Light Rain, Heavy Rain, Fog], description: "Weather condition during delivery." }
+      traffic_density:           { dtype: string, nullable: false, domain: [Low, Medium, High, Jam], description: "Traffic density during delivery." }
+      is_festival:               { dtype: bool,   nullable: false, description: "Whether the order fell on a festival day." }
+      customer_rating:           { dtype: float,  nullable: true,  min: 1.0, max: 5.0, description: "Customer rating of the delivered order (1-5, 0.5 steps)." }
+      rating_comment:            { dtype: string, nullable: true,  description: "Optional free-text customer comment." }
+      device_platform:           { dtype: string, nullable: false, domain: [Android, iOS, Web], description: "Customer app/platform used to order." }
+
+# Foreign keys used by the referential-integrity rule.
+foreign_keys:
+  - { child: orders,      column: customer_id,   parent: customers, parent_column: customer_id }
+  - { child: orders,      column: restaurant_id, parent: restaurants, parent_column: restaurant_id }
+  - { child: orders,      column: rider_id,      parent: riders,      parent_column: rider_id }
+  - { child: orders,      column: zone_id,       parent: zones,       parent_column: zone_id }
+  - { child: restaurants, column: zone_id,       parent: zones,       parent_column: zone_id }
+  - { child: customers,   column: home_zone_id,  parent: zones,       parent_column: zone_id }
+
+# Structural contract applied to the RAW files: every canonical column must be
+# present with the same name. Dtypes and values are intentionally NOT enforced
+# on raw data, because raw data is dirty by construction.
+raw_contract:
+  enforce_dtypes: false
+  require_all_columns: true

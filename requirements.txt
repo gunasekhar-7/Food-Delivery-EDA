@@ -1,0 +1,11 @@
+# Core runtime dependencies (pinned for reproducibility).
+# Installed into the project-local .venv. See README.md for setup.
+pandas==2.2.3
+numpy==2.1.3
+
+# Configuration + documentation generation
+PyYAML==6.0.2
+
+# Visualization layer (used from Phase 3 onward)
+matplotlib==3.9.2
+seaborn==0.13.2

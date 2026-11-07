@@ -1,0 +1,122 @@
+# Simulation parameters for the synthetic dataset.
+#
+# Every number here is an ASSUMPTION, not a measurement. The rationale and the
+# provenance of each block is documented in docs/DATA_GENERATION.md.
+# Changing a value changes the dataset; the seed alone guarantees reproducibility
+# only for a fixed version of this file.
+
+version: "1.0.0"
+seed: 42
+target_orders: 45000
+
+date_range:
+  start: "2024-01-01"
+  end: "2025-06-30"     # 18 months -> two festival seasons, weekday/weekend coverage
+
+dimensions:
+  restaurants: 60
+  riders: 200
+  customers: 9000
+
+cities:
+  Delhi NCR:
+    weight: 0.40
+    price_index: 1.00
+  Mumbai:
+    weight: 0.34
+    price_index: 1.12
+  Bengaluru:
+    weight: 0.26
+    price_index: 1.06
+
+# Zone centroids are public geographic reference points (city districts).
+zones:
+  - { zone_id: Z01, zone_name: Saket,               city: Delhi NCR, zone_type: mixed,        latitude: 28.5245, longitude: 77.2066, demand_weight: 1.30, rider_supply_index: 0.95 }
+  - { zone_id: Z02, zone_name: Sector 18 Noida,     city: Delhi NCR, zone_type: commercial,   latitude: 28.5708, longitude: 77.3211, demand_weight: 1.15, rider_supply_index: 1.05 }
+  - { zone_id: Z03, zone_name: Indirapuram,         city: Delhi NCR, zone_type: residential,  latitude: 28.6428, longitude: 77.3717, demand_weight: 0.85, rider_supply_index: 0.80 }
+  - { zone_id: Z04, zone_name: Gurugram Sector 29,  city: Delhi NCR, zone_type: commercial,   latitude: 28.4595, longitude: 77.0720, demand_weight: 1.20, rider_supply_index: 1.10 }
+  - { zone_id: Z05, zone_name: Andheri West,        city: Mumbai,    zone_type: mixed,        latitude: 19.1364, longitude: 72.8296, demand_weight: 1.35, rider_supply_index: 1.00 }
+  - { zone_id: Z06, zone_name: Powai,               city: Mumbai,    zone_type: residential,  latitude: 19.1176, longitude: 72.9060, demand_weight: 0.95, rider_supply_index: 0.90 }
+  - { zone_id: Z07, zone_name: Bandra East,         city: Mumbai,    zone_type: commercial,   latitude: 19.0596, longitude: 72.8479, demand_weight: 1.10, rider_supply_index: 0.85 }
+  - { zone_id: Z08, zone_name: Thane West,          city: Mumbai,    zone_type: residential,  latitude: 19.2183, longitude: 72.9781, demand_weight: 0.90, rider_supply_index: 0.75 }
+  - { zone_id: Z09, zone_name: Koramangala,         city: Bengaluru, zone_type: commercial,   latitude: 12.9352, longitude: 77.6245, demand_weight: 1.40, rider_supply_index: 1.15 }
+  - { zone_id: Z10, zone_name: HSR Layout,          city: Bengaluru, zone_type: residential,  latitude: 12.9121, longitude: 77.6446, demand_weight: 1.10, rider_supply_index: 1.05 }
+  - { zone_id: Z11, zone_name: Indiranagar,         city: Bengaluru, zone_type: mixed,        latitude: 12.9784, longitude: 77.6408, demand_weight: 1.20, rider_supply_index: 1.00 }
+  - { zone_id: Z12, zone_name: Whitefield,          city: Bengaluru, zone_type: residential,  latitude: 12.9698, longitude: 77.7500, demand_weight: 1.00, rider_supply_index: 0.85 }
+
+# Cuisine mix per city (restaurant-level supply, used for assignment).
+cuisine_mix:
+  Delhi NCR: { North Indian: 0.24, Biryani: 0.14, Burger: 0.12, Pizza: 0.10, Chinese: 0.12, Rolls & Wraps: 0.10, South Indian: 0.07, Desserts: 0.05, Healthy Bowls: 0.06 }
+  Mumbai:    { North Indian: 0.14, Biryani: 0.16, Burger: 0.13, Pizza: 0.11, Chinese: 0.13, Rolls & Wraps: 0.12, South Indian: 0.12, Desserts: 0.05, Healthy Bowls: 0.04 }
+  Bengaluru: { North Indian: 0.12, Biryani: 0.18, Burger: 0.12, Pizza: 0.14, Chinese: 0.10, Rolls & Wraps: 0.08, South Indian: 0.16, Desserts: 0.04, Healthy Bowls: 0.06 }
+
+demand:
+  # Relative order intensity by hour of day (index 0 = 00:00).
+  hour_weekday: [0.20, 0.10, 0.06, 0.05, 0.05, 0.08, 0.20, 0.45, 0.75, 0.85, 0.80, 0.85, 1.50, 1.85, 1.55, 1.05, 0.85, 0.90, 1.15, 1.60, 1.95, 1.75, 1.10, 0.55]
+  hour_weekend: [0.45, 0.25, 0.15, 0.10, 0.08, 0.10, 0.20, 0.40, 0.60, 0.70, 0.70, 0.80, 1.35, 1.70, 1.40, 1.00, 0.95, 1.05, 1.30, 1.70, 2.05, 1.95, 1.55, 1.05]
+  day_of_week: { Monday: 0.90, Tuesday: 0.88, Wednesday: 0.95, Thursday: 1.00, Friday: 1.18, Saturday: 1.25, Sunday: 1.20 }
+  month: { 1: 1.00, 2: 0.96, 3: 1.02, 4: 1.00, 5: 0.97, 6: 0.94, 7: 0.96, 8: 1.02, 9: 1.00, 10: 1.12, 11: 1.08, 12: 1.06 }
+  festival_boost: 1.18
+  payday_boost: 1.05
+
+operations:
+  base_speed_min_per_km: 3.6      # ~17 km/h effective urban speed
+  road_factor: 1.30               # straight-line distance -> road distance
+  # Dispatch concentrates orders near the restaurant: weight decays with the
+  # zone-to-zone distance between the customer and the restaurant.
+  dispatch_distance_decay_km: 4.0
+  same_zone_preference: 1.5
+  # The ETA shown at checkout is a padded estimate, not the oracle value.
+  promised_eta_safety_factor: 1.12
+  traffic_multiplier: { Low: 0.85, Medium: 1.00, High: 1.25, Jam: 1.55 }
+  weather_multiplier: { Clear: 1.00, Cloudy: 1.02, Light Rain: 1.18, Heavy Rain: 1.35, Fog: 1.22 }
+  load_multiplier: { off_peak: 0.90, normal: 1.00, peak: 1.30 }
+  promised_eta_buffer_min: 5
+
+cancellation:
+  rejected_by_restaurant: 0.028
+  cancelled_by_customer: 0.042
+  no_rider_found: 0.016
+  failed: 0.004
+
+rating:
+  missing_rate: 0.12              # share of DELIVERED orders without a rating
+  base: 4.62
+  late_penalty_per_min: 0.050
+  duration_penalty_per_min: 0.0045
+  prep_penalty_per_min: 0.008
+  noise_sd: 0.42
+
+financials:
+  item_count_weights: [0.48, 0.28, 0.12, 0.07, 0.03, 0.02]
+  packaging_base: 5.0
+  packaging_per_item: 2.0
+  delivery_fee_choices: [0, 19, 29, 39, 49]
+  delivery_fee_weights: [0.18, 0.22, 0.28, 0.20, 0.12]
+  subscriber_free_delivery_rate: 0.70
+  discount_rate_if_promo: 0.18
+  tax_rate: 0.05
+  payment_mix: { UPI: 0.55, Credit Card: 0.15, Debit Card: 0.10, Wallet: 0.08, Cash on Delivery: 0.12 }
+  device_mix: { Android: 0.62, iOS: 0.30, Web: 0.08 }
+  promo_codes: [WELCOME50, FEAST20, WEEKEND15, FREESHIP]
+
+# ---- Deliberate data-quality defects (Phase 2 raw material) ----
+# Rates are fractions of rows/values affected. The generator records the exact
+# number of rows touched for every class in data/reference/defect_manifest.csv.
+quality_injection:
+  exact_duplicate_rate: 0.012
+  near_duplicate_rate: 0.008
+  order_id_variant_rate: 0.020
+  timestamp_mixed_format_rate: 0.380
+  timestamp_format_mix: { legacy_us: 0.60, iso: 0.20, epoch: 0.12, iso_t: 0.08 }
+  causality_violation_rate: 0.004
+  rating_invalid_rate: 0.035
+  monetary_format_rate: 0.250
+  categorical_casing_rate: 0.060
+  distance_unstructured_rate: 0.350
+  duration_outlier_rate: 0.005
+  currency_mismatch_rate: 0.015
+  delivered_currency_code: USD
+  foreign_currency_divisor: 83.0
+
+sample_rows: 1000
