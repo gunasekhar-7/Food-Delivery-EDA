@@ -34,7 +34,7 @@
 | 8 | Generation model + defect catalogue | `docs/DATA_GENERATION.md` | yes |
 | 9 | Schema contract + rules | `config/schema.yaml`, `src/fooddelivery/validation/` | yes |
 | 10 | Generator + CLI | `src/fooddelivery/generation/`, `cli.py` | yes |
-| 11 | Test suite | `tests/` | yes — 50 tests pass |
+| 11 | Test suite | `tests/` | yes — 55 tests pass |
 | 12 | Verification report | `reports/quality/phase1_summary.md` | yes — generated |
 | 13 | Environment + README | `README.md`, `requirements*.txt`, `pyproject.toml` | yes |
 
@@ -80,7 +80,7 @@
 | Schema contract | `pytest tests/test_schema_contract.py` | pass — 9 negative/positive cases |
 | Defect recovery | `pytest tests/test_defect_recovery.py` | pass — 10 classes |
 | Lint | `ruff check src tests` | pass — no findings |
-| Full suite | `pytest` | pass — 50 tests |
+| Full suite | `pytest` | pass — 55 tests |
 
 ## 6. Known limitations
 

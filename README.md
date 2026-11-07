@@ -108,7 +108,7 @@ Build and verify the dataset:
 python -m fooddelivery.cli generate     # writes data/raw/, data/reference/, data/sample/
 python -m fooddelivery.cli verify       # re-hashes raw files, checks the column contract
 python -m fooddelivery.cli docs         # regenerates docs/DATA_DICTIONARY.md
-python -m pytest                        # 50 tests
+python -m pytest                        # 55 tests
 ```
 
 The build is deterministic: the same seed and configuration produce byte-identical CSVs.
