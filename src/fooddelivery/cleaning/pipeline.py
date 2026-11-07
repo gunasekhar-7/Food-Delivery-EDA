@@ -49,7 +49,14 @@ from fooddelivery.config import (
     load_settings,
 )
 from fooddelivery.ingestion.loaders import read_raw_tables
-from fooddelivery.io_utils import format_datetime, utc_now, write_csv, write_json
+from fooddelivery.io_utils import (
+    format_datetime,
+    sha256_file,
+    utc_now,
+    write_csv,
+    write_json,
+    write_parquet,
+)
 from fooddelivery.profiling.profile import quality_metrics, scorecard
 from fooddelivery.reporting import (
     render_before_after,
@@ -57,7 +64,11 @@ from fooddelivery.reporting import (
     render_validation_report,
 )
 from fooddelivery.validation.rules import collect_rule_violations
-from fooddelivery.validation.schema import column_order, validate_dataframe
+from fooddelivery.validation.schema import (
+    column_order,
+    validate_dataframe,
+    validate_quarantine,
+)
 
 TABLE_ORDER = ("orders", "restaurants", "riders", "customers", "zones", "calendar")
 
@@ -114,6 +125,7 @@ class CleaningResult:
     contract_problems: dict[str, list[str]]
     rule_violations: dict[str, list[str]]
     derived_checks: dict[str, Any]
+    inputs: dict[str, str] = field(default_factory=dict)
     outputs: dict[str, Any] = field(default_factory=dict)
     generated_at: str = ""
 
@@ -141,6 +153,7 @@ class CleaningResult:
             "contract_problems": {k: v for k, v in self.contract_problems.items() if v},
             "rule_violations": {k: v for k, v in self.rule_violations.items() if v},
             "steps": len(self.records),
+            "input_sha256": self.inputs,
             "outputs": self.outputs,
         }
 
@@ -383,6 +396,11 @@ def run_cleaning(
     reports_base = Path(reports_dir) if reports_dir is not None else settings.path("reports")
 
     raw = read_raw_tables(settings, raw_base)
+    inputs = {
+        table: sha256_file(raw_base / settings.files[table])
+        for table in TABLE_ORDER
+        if (raw_base / settings.files[table]).is_file()
+    }
     before = quality_metrics(raw)
     before_score = scorecard(before)
 
@@ -393,6 +411,7 @@ def run_cleaning(
     contract_problems = {
         table: validate_dataframe(tables[table], table, contract) for table in TABLE_ORDER
     }
+    contract_problems["orders_quarantined"] = validate_quarantine(quarantined, contract)
     rule_violations = collect_rule_violations(tables, tolerance=0.01)
 
     truth = _read_truth(settings)
@@ -416,6 +435,7 @@ def run_cleaning(
         contract_problems=contract_problems,
         rule_violations=rule_violations,
         derived_checks=_derived_checks(tables["orders"]),
+        inputs=inputs,
         generated_at=generated_at,
     )
     if not write_outputs:
@@ -425,10 +445,16 @@ def run_cleaning(
     for table in TABLE_ORDER:
         path = processed_base / settings.files[table]
         outputs[table] = write_csv(_serialise(tables[table], table), path)["path"]
+        outputs[f"{table}_parquet"] = write_parquet(
+            tables[table], processed_base / f"{table}.parquet"
+        )["path"]
 
     quarantine_path = processed_base / "orders_quarantined.csv"
     outputs["orders_quarantined"] = write_csv(
         _serialise(quarantined, "orders"), quarantine_path
+    )["path"]
+    outputs["orders_quarantined_parquet"] = write_parquet(
+        quarantined, processed_base / "orders_quarantined.parquet"
     )["path"]
 
     cleaning_dir = reports_base / "cleaning_log"

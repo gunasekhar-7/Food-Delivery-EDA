@@ -1,7 +1,7 @@
 # Data Dictionary
 
 > **Generated file — do not edit by hand.**
-> Rendered from `config/schema.yaml` (contract v1.0.0) on 2026-11-07 23:56
+> Rendered from `config/schema.yaml` (contract v1.0.0) on 2026-11-08 00:21
 > by `python -m fooddelivery.cli docs`.
 
 This dictionary documents every column the platform produces and consumes. The same contract is enforced by the validation layer and asserted in tests, so the table below is a description of the running system, not an aspiration.

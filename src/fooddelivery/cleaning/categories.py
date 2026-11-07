@@ -113,7 +113,7 @@ def canonicalise_order_categories(
     for column in ENUM_COLUMNS:
         if column not in frame.columns:
             continue
-        allowed = list(spec[column].get("domain", []))  # type: ignore[union-attr]
+        allowed = list(spec[column].get("domain", []))
         if not allowed:
             continue
         original = frame[column].astype("string").str.strip()

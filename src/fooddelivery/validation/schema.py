@@ -142,3 +142,41 @@ def validate_required_columns(frame: pd.DataFrame, table: str) -> list[str]:
 def foreign_keys() -> list[dict[str, str]]:
     """Return the declared foreign-key relationships."""
     return list(schema()["foreign_keys"])
+
+
+def validate_quarantine(
+    frame: pd.DataFrame, contract: dict[str, Any] | None = None
+) -> list[str]:
+    """Validate the quarantine output against its own contract.
+
+    Quarantined rows are outside the canonical tables, so nothing else checks
+    them. They still have to be complete, traceable and labelled with a reason
+    from the allowed set - otherwise the exclusion cannot be audited.
+    """
+    contract = contract or schema()
+    spec = contract.get("quarantine")
+    if not spec:
+        return []
+
+    table = str(spec.get("table", "quarantine"))
+    problems: list[str] = []
+
+    missing = [column for column in spec.get("required_columns", []) if column not in frame.columns]
+    if missing:
+        problems.append(f"{table}: missing required columns {missing}")
+
+    reason = spec.get("quarantine_reason_column", "quarantine_reason")
+    if reason in frame.columns:
+        allowed = set(spec.get("allowed_reasons", []))
+        unknown = frame.loc[~frame[reason].isin(allowed), reason]
+        if len(unknown):
+            problems.append(
+                f"{table}: {len(unknown)} rows with a reason outside {sorted(allowed)}"
+            )
+
+    for column in spec.get("non_null_columns", []):
+        if column in frame.columns and bool(frame[column].isna().any()):
+            problems.append(
+                f"{table}.{column}: {int(frame[column].isna().sum())} nulls in a required column"
+            )
+    return problems

@@ -7,11 +7,9 @@ canonical (ground-truth or curated) data, never on raw files.
 
 from __future__ import annotations
 
-from typing import Any
-
 import pandas as pd
 
-from fooddelivery.validation.schema import foreign_keys
+from fooddelivery.metrics import MONEY_COMPONENTS, amount_tie_out_delta, orphan_details
 
 
 def _summarise(problems: list[str], limit: int = 5) -> list[str]:
@@ -24,19 +22,13 @@ def _summarise(problems: list[str], limit: int = 5) -> list[str]:
 def check_referential_integrity(tables: dict[str, pd.DataFrame]) -> list[str]:
     """Every foreign key must resolve to a parent row."""
     problems: list[str] = []
-    for relation in foreign_keys():
-        child, column = relation["child"], relation["column"]
-        parent, parent_column = relation["parent"], relation["parent_column"]
-        if child not in tables or parent not in tables:
-            problems.append(f"{child}.{column}: table missing for FK check")
-            continue
-        values = tables[child][column].dropna()
-        known = set(tables[parent][parent_column].dropna())
-        orphans = sorted(set(values) - known)
-        if orphans:
+    for detail in orphan_details(tables):
+        if detail.table_missing:
+            problems.append(f"{detail.child}.{detail.column}: table missing for FK check")
+        elif detail.count:
             problems.append(
-                f"{child}.{column}: {len(values[~values.isin(known)])} orphan keys "
-                f"(examples: {orphans[:3]})"
+                f"{detail.child}.{detail.column}: {detail.count} orphan keys "
+                f"(examples: {list(detail.examples)})"
             )
     return _summarise(problems)
 
@@ -78,20 +70,13 @@ def check_time_ordering(orders: pd.DataFrame) -> list[str]:
 
 def check_amount_tie_out(orders: pd.DataFrame, tolerance: float = 0.01) -> list[str]:
     """total_amount must equal subtotal + packaging + delivery fee + tax - discount."""
-    components = ["subtotal", "packaging_charge", "delivery_fee", "tax", "discount"]
-    missing = [name for name in components + ["total_amount"] if name not in orders]
+    missing = [
+        name for name in (*MONEY_COMPONENTS, "total_amount") if name not in orders.columns
+    ]
     if missing:
         return [f"orders: missing amount columns {missing}"]
 
-    numeric = orders[components + ["total_amount"]].apply(pd.to_numeric, errors="coerce")
-    expected = (
-        numeric["subtotal"]
-        + numeric["packaging_charge"]
-        + numeric["delivery_fee"]
-        + numeric["tax"]
-        - numeric["discount"]
-    )
-    delta = (numeric["total_amount"] - expected).abs()
+    delta = amount_tie_out_delta(orders)
     breached = int((delta > tolerance).sum())
     if breached:
         return [f"{breached} orders where total_amount does not tie out (tolerance {tolerance})"]
@@ -141,19 +126,3 @@ def assert_rules_pass(tables: dict[str, pd.DataFrame]) -> None:
         detail = "\n".join(f"{name}: {problems}" for name, problems in violations.items())
         raise AssertionError(f"Business rule violations:\n{detail}")
 
-
-def leak_columns(frame: pd.DataFrame, candidates: list[str]) -> list[str]:
-    """Utility: report which of ``candidates`` are present (leakage guard)."""
-    return [name for name in candidates if name in frame.columns]
-
-
-def describe_tables(tables: dict[str, pd.DataFrame]) -> dict[str, Any]:
-    """Return a compact structural description used in quality reports."""
-    return {
-        name: {
-            "rows": int(len(frame)),
-            "columns": int(frame.shape[1]),
-            "null_cells": int(frame.isna().sum().sum()),
-        }
-        for name, frame in tables.items()
-    }

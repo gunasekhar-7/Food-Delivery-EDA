@@ -1,6 +1,6 @@
 # Data Validation Report
 
-**Generated:** 2026-11-07T18:26:42Z  
+**Generated:** 2026-11-07T18:51:21Z  
 **Schema contract:** PASS  
 **Domain rules:** PASS
 
@@ -14,6 +14,7 @@
 | customers | PASS | — |
 | zones | PASS | — |
 | calendar | PASS | — |
+| orders_quarantined | PASS | — |
 
 ## Domain rules
 

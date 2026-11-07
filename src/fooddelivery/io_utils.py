@@ -10,12 +10,13 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import platform
 import sys
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
 import pandas as pd
 
@@ -37,10 +38,40 @@ def sha256_file(path: Path, chunk_size: int = 1 << 20) -> str:
     return digest.hexdigest()
 
 
+def _temp_path(path: Path) -> Path:
+    """Sibling temporary path, so the final rename stays on one filesystem."""
+    return path.with_name(f".{path.name}.tmp")
+
+
 def write_csv(df: pd.DataFrame, path: Path) -> dict[str, Any]:
-    """Write a dataframe as UTF-8 CSV and return its file record."""
+    """Write a dataframe as UTF-8 CSV atomically and return its file record.
+
+    The file is written to a sibling temporary path and renamed into place, so an
+    interrupted run cannot leave a half-written table that looks complete.
+    """
     ensure_dir(path.parent)
-    df.to_csv(path, index=False, encoding="utf-8", lineterminator="\n")
+    temp = _temp_path(path)
+    df.to_csv(temp, index=False, encoding="utf-8", lineterminator="\n")
+    os.replace(temp, path)
+    return {
+        "path": path.as_posix(),
+        "rows": int(len(df)),
+        "columns": int(df.shape[1]),
+        "bytes": path.stat().st_size,
+        "sha256": sha256_file(path),
+    }
+
+
+def write_parquet(df: pd.DataFrame, path: Path) -> dict[str, Any]:
+    """Write a typed Parquet table atomically and return its file record.
+
+    Parquet keeps dtypes (datetimes, nullable integers, booleans) that a CSV
+    loses, so downstream readers do not have to re-infer them.
+    """
+    ensure_dir(path.parent)
+    temp = _temp_path(path)
+    df.to_parquet(temp, index=False)
+    os.replace(temp, path)
     return {
         "path": path.as_posix(),
         "rows": int(len(df)),
@@ -68,7 +99,7 @@ def read_json(path: Path) -> dict[str, Any]:
     """Read a JSON document."""
     if not path.is_file():
         raise FileNotFoundError(f"Expected metadata file is missing: {path}")
-    return json.loads(path.read_text(encoding="utf-8"))
+    return cast(dict[str, Any], json.loads(path.read_text(encoding="utf-8")))
 
 
 def utc_now() -> str:

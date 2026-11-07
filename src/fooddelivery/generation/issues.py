@@ -79,14 +79,14 @@ def _record(
 def _format_timestamp(series: pd.Series, code: str) -> list[str]:
     """Render timestamps in one of the four source-system formats."""
     if code == "legacy_us":
-        return series.dt.strftime("%m/%d/%Y %I:%M %p").tolist()
+        return [str(value) for value in series.dt.strftime("%m/%d/%Y %I:%M %p")]
     if code == "iso":
-        return series.dt.strftime("%Y-%m-%d %H:%M:%S").tolist()
+        return [str(value) for value in series.dt.strftime("%Y-%m-%d %H:%M:%S")]
     if code == "iso_t":
-        return series.dt.strftime("%Y-%m-%dT%H:%M:%S").tolist()
+        return [str(value) for value in series.dt.strftime("%Y-%m-%dT%H:%M:%S")]
     if code == "epoch":
         epoch = (series - pd.Timestamp("1970-01-01")).dt.total_seconds().astype("int64")
-        return epoch.astype(str).tolist()
+        return [str(value) for value in epoch]
     raise ValueError(f"Unknown timestamp format code: {code}")
 
 

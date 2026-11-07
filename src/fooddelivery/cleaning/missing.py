@@ -19,7 +19,6 @@ from __future__ import annotations
 
 from typing import Any
 
-import numpy as np
 import pandas as pd
 
 from fooddelivery.cleaning.records import CleaningRecord
@@ -36,7 +35,9 @@ def apply_rating_policy(
 
     raw = frame["customer_rating"]
     present = raw.astype("string").str.strip().fillna("").ne("")
-    numeric = pd.to_numeric(raw, errors="coerce")
+    # numpy float, not the nullable Float64: between() on the latter yields pd.NA
+    # for missing values and the flag column would not be castable to boolean.
+    numeric = pd.to_numeric(raw, errors="coerce").astype("float64")
     valid = numeric.between(low, high)
     invalid = present & ~valid
 
@@ -120,41 +121,3 @@ def apply_reason_policy(
     )
     return frame, [record]
 
-
-def impute_by_group_median(
-    frame: pd.DataFrame, column: str, group_column: str, fallback: float | None = None
-) -> tuple[pd.DataFrame, int]:
-    """Generic group-median imputer, used only where a geometric estimate is impossible.
-
-    Kept small and tested on its own so the distance pipeline can fall back when
-    coordinates are missing, without duplicating imputation logic.
-    """
-    out = frame.copy()
-    missing = out[column].isna()
-    if not bool(missing.any()):
-        return out, 0
-
-    grouped = out.groupby(group_column, dropna=True)[column].transform("median")
-    out.loc[missing, column] = grouped[missing]
-    still_missing = out[column].isna()
-    if fallback is not None and bool(still_missing.any()):
-        out.loc[still_missing, column] = fallback
-    imputed = int(missing.sum() - out[column].isna().sum())
-    return out, imputed
-
-
-def missingness_summary(orders: pd.DataFrame) -> dict[str, dict[str, float]]:
-    """Null rate per column, for the before/after report."""
-    return {
-        column: {
-            "nulls": int(orders[column].isna().sum()),
-            "null_pct": round(float(orders[column].isna().mean()) * 100, 2),
-        }
-        for column in orders.columns
-        if bool(orders[column].isna().any())
-    }
-
-
-def constant_series(value: object, index: pd.Index) -> pd.Series:
-    """Helper for creating a typed constant column."""
-    return pd.Series(np.full(len(index), value), index=index)

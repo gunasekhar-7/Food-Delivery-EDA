@@ -115,7 +115,7 @@ python -m fooddelivery.cli verify       # re-hashes raw files, checks the column
 python -m fooddelivery.cli profile      # profiles the raw snapshot and detects issues
 python -m fooddelivery.cli clean        # cleans, validates and writes reports
 python -m fooddelivery.cli docs         # regenerates docs/DATA_DICTIONARY.md
-python -m pytest                        # 86 tests
+python -m pytest                        # 101 tests, 95.8% coverage gate
 ```
 
 The build is deterministic: the same seed and configuration produce byte-identical CSVs.
@@ -143,7 +143,7 @@ without running a full generation.
 | --- | --- |
 | Raw data profiling report | `reports/quality/raw_profile.md` + `.csv` |
 | Reusable cleaning pipeline (19 steps) | `src/fooddelivery/cleaning/` |
-| Cleaned dataset + quarantine file | `data/processed/` |
+| Cleaned dataset (CSV + Parquet) + quarantine file | `data/processed/` |
 | Data cleaning log | `reports/cleaning_log/cleaning_log.csv` (and `.md`) |
 | Before/after quality comparison | `reports/quality/before_after_quality.md` |
 | Data validation report | `reports/quality/data_validation_report.md` |
@@ -166,6 +166,34 @@ columns once rows with a documented, lossy source defect are excluded (62.60%
 strictly). Two source formats destroy information — timestamps without seconds and
 distances rounded to whole kilometres — so those rows are flagged rather than
 guessed. See [`docs/CLEANING_METHODOLOGY.md`](docs/CLEANING_METHODOLOGY.md) §6.
+
+## Engineering quality gates
+
+A report only counts if a gate reproduces it. CI
+([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) runs on Python 3.11 and 3.12
+and fails on any regression:
+
+| Gate | Command | Threshold (measured) |
+| --- | --- | --- |
+| Lint | `ruff check src tests` | 0 findings |
+| Static typing | `mypy` | 0 errors across 34 modules |
+| Tests | `pytest` | 101 tests, **95.83%** line coverage, `fail_under = 90` |
+| Pipeline smoke | `generate → verify → profile → clean` | exit 0, contract 6/6 PASS, rules 4/4 PASS |
+| Notebooks | `pytest --nbmake notebooks` | 2/2 execute top to bottom |
+| Raw integrity | `fooddelivery verify` | SHA-256 and row count match for 6/6 tables |
+
+Four properties are enforced in code rather than promised in prose:
+
+- **One definition per metric.** `src/fooddelivery/metrics.py` owns tie-out, orphan,
+  duplicate, rating, currency and duration measurements; profiling and validation both
+  import it, so the published report and the validation gate cannot disagree.
+- **Atomic writes.** Every CSV and Parquet table is written to a sibling temporary file
+  and `os.replace`d into place, so an interrupted run cannot leave a half-written snapshot.
+- **Parquet alongside CSV.** `data/processed/` carries both: Parquet preserves the dtypes
+  the cleaning layer enforced (`Int64`, `boolean`, `datetime64[ns]`) for Phase 3, while
+  CSV stays human-inspectable.
+- **The quarantine is a contract, not a by-product.** `data/processed/orders_quarantined.csv`
+  is validated against required columns, non-null keys and a closed set of reasons.
 
 ## The twelve deliberate defects
 

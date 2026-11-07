@@ -1,9 +1,8 @@
 """Data profiling and issue detection.
 
-The profiler is deliberately independent of the cleaning code: it describes what
-is wrong with a snapshot, using only the contract and the data. That is what
-makes the before/after comparison meaningful - the same measurements are run on
-both snapshots.
+The profiler describes a snapshot; it never repairs one. Every measurement comes
+from :mod:`fooddelivery.metrics`, the same module the validation rules use, so
+the before/after report and the gate cannot disagree about what a metric means.
 """
 
 from __future__ import annotations
@@ -15,9 +14,20 @@ import numpy as np
 import pandas as pd
 
 from fooddelivery.config import load_cleaning_config, load_schema
-from fooddelivery.validation.schema import foreign_keys
-
-_MONEY_COLUMNS = ("subtotal", "packaging_charge", "delivery_fee", "discount", "tax", "total_amount")
+from fooddelivery.metrics import (
+    MONEY_COLUMNS,
+    delivery_before_pickup,
+    duplicate_order_ids,
+    duplicate_rows,
+    duration_outliers,
+    foreign_currency_mask,
+    invalid_rating_mask,
+    orphan_keys_total,
+    parse_money,
+    required_cell_counts,
+    tie_out_failures,
+    unparseable_amounts,
+)
 
 
 @dataclass(frozen=True)
@@ -53,7 +63,9 @@ def _severity(affected: int, total: int) -> str:
 
 
 def _numeric(frame: pd.DataFrame, column: str) -> pd.Series:
-    return pd.to_numeric(frame[column], errors="coerce") if column in frame else pd.Series(dtype=float)
+    if column not in frame.columns:
+        return pd.Series(dtype=float)
+    return pd.to_numeric(frame[column], errors="coerce")
 
 
 def profile_columns(tables: dict[str, pd.DataFrame]) -> pd.DataFrame:
@@ -77,10 +89,22 @@ def profile_columns(tables: dict[str, pd.DataFrame]) -> pd.DataFrame:
                     "null_pct": round(100.0 * (1 - non_null / max(len(series), 1)), 2),
                     "distinct": int(present.nunique()),
                     "numeric_share_pct": round(100.0 * numeric_share, 2),
-                    "min": float(numeric.min()) if numeric_share > 0.9 and not numeric.empty else None,
-                    "max": float(numeric.max()) if numeric_share > 0.9 and not numeric.empty else None,
+                    "min": (
+                        float(numeric.min())
+                        if numeric_share > 0.9 and not numeric.empty
+                        else None
+                    ),
+                    "max": (
+                        float(numeric.max())
+                        if numeric_share > 0.9 and not numeric.empty
+                        else None
+                    ),
                     "top_value": str(top.index[0])[:60] if not top.empty else "",
-                    "top_share_pct": round(100.0 * float(top.iloc[0]) / max(non_null, 1), 2) if non_null else 0.0,
+                    "top_share_pct": (
+                        round(100.0 * float(top.iloc[0]) / max(non_null, 1), 2)
+                        if non_null
+                        else 0.0
+                    ),
                 }
             )
     return pd.DataFrame(rows)
@@ -95,7 +119,13 @@ def detect_issues(tables: dict[str, pd.DataFrame]) -> list[IssueFinding]:
     findings: list[IssueFinding] = []
 
     def add(
-        issue_id: str, dimension: str, table: str, column: str, description: str, affected: int, base: int
+        issue_id: str,
+        dimension: str,
+        table: str,
+        column: str,
+        description: str,
+        affected: int,
+        base: int,
     ) -> None:
         if affected > 0:
             findings.append(
@@ -117,7 +147,7 @@ def detect_issues(tables: dict[str, pd.DataFrame]) -> list[IssueFinding]:
         "orders",
         "all",
         "Byte-identical duplicate rows in the export",
-        int(orders.duplicated().sum()),
+        duplicate_rows(orders),
         total,
     )
     add(
@@ -125,22 +155,46 @@ def detect_issues(tables: dict[str, pd.DataFrame]) -> list[IssueFinding]:
         "uniqueness",
         "orders",
         "order_id",
-        "Duplicate order identifiers (after key normalisation)",
-        int(orders["order_id"].duplicated().sum()),
+        "Duplicate order identifiers (before key normalisation)",
+        duplicate_order_ids(orders),
         total,
     )
 
     placed = orders["order_placed_at"].astype("string").str.strip()
-    mixed = int((placed.str.contains("/", regex=False, na=False)).sum())
-    add("Q03", "consistency", "orders", "order_placed_at", "US-legacy timestamp format mixed with ISO", mixed, total)
-    non_iso = int((~placed.str.match(r"^\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}:\d{2}$", na=False)).sum())
-    add("Q04", "validity", "orders", "order_placed_at", "Timestamps not in ISO or ISO-T form", non_iso, total)
+    mixed = int(placed.str.contains("/", regex=False, na=False).sum())
+    add(
+        "Q03",
+        "consistency",
+        "orders",
+        "order_placed_at",
+        "US-legacy timestamp format mixed with ISO",
+        mixed,
+        total,
+    )
+    non_iso = int(
+        (~placed.str.match(r"^\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}:\d{2}$", na=False)).sum()
+    )
+    add(
+        "Q04",
+        "validity",
+        "orders",
+        "order_placed_at",
+        "Timestamps not in ISO or ISO-T form",
+        non_iso,
+        total,
+    )
 
     raw_rating = orders["customer_rating"].astype("string").str.strip().fillna("")
     present = raw_rating.ne("")
-    numeric_rating = pd.to_numeric(raw_rating, errors="coerce")
-    invalid_rating = present & ~numeric_rating.between(1, 5)
-    add("Q05", "validity", "orders", "customer_rating", "Non-numeric or out-of-range ratings", int(invalid_rating.sum()), total)
+    add(
+        "Q05",
+        "validity",
+        "orders",
+        "customer_rating",
+        "Non-numeric or out-of-range ratings",
+        int(invalid_rating_mask(orders).sum()),
+        total,
+    )
     add(
         "Q06",
         "completeness",
@@ -151,42 +205,80 @@ def detect_issues(tables: dict[str, pd.DataFrame]) -> list[IssueFinding]:
         total,
     )
 
-    money_unparseable = 0
-    money_negative = 0
     money_symbols = 0
-    for column in _MONEY_COLUMNS:
+    money_negative = 0
+    for column in MONEY_COLUMNS:
         text = orders[column].astype("string").str.strip()
-        symbols = text.str.contains("₹", regex=False, na=False)
-        cleaned = text.str.replace("₹", "", regex=False).str.replace("$", "", regex=False)
-        cleaned = cleaned.str.replace(",", "", regex=False)
-        values = pd.to_numeric(cleaned, errors="coerce")
-        money_unparseable += int((values.isna() & text.fillna("").ne("")).sum())
+        values = parse_money(text)
+        money_symbols += int(text.str.contains("₹", regex=False, na=False).sum())
         money_negative += int((values < 0).sum())
-        money_symbols += int(symbols.sum())
-    add("Q07", "validity", "orders", "amounts", "Amounts stored as currency strings", money_symbols, total * len(_MONEY_COLUMNS))
-    add("Q08", "validity", "orders", "amounts", "Negative amounts (refund events)", money_negative, total)
-    add("Q09", "validity", "orders", "amounts", "Amounts that cannot be parsed", money_unparseable, total)
+    add(
+        "Q07",
+        "validity",
+        "orders",
+        "amounts",
+        "Amounts stored as currency strings",
+        money_symbols,
+        total * len(MONEY_COLUMNS),
+    )
+    add(
+        "Q08",
+        "validity",
+        "orders",
+        "amounts",
+        "Negative amounts (refund events)",
+        money_negative,
+        total,
+    )
+    add(
+        "Q09",
+        "validity",
+        "orders",
+        "amounts",
+        "Amounts that cannot be parsed",
+        unparseable_amounts(orders),
+        total,
+    )
     add(
         "Q10",
         "consistency",
         "orders",
         "amounts",
         "Foreign-currency (USD) rows inside INR columns",
-        int(orders["subtotal"].astype("string").str.strip().str.startswith("$", na=False).sum()),
+        int(foreign_currency_mask(orders).sum()),
         total,
     )
 
     distance_text = orders["distance_km"].astype("string").str.strip()
     distance_numeric = pd.to_numeric(distance_text, errors="coerce")
-    non_numeric_distance = int((distance_numeric.isna() & distance_text.fillna("").ne("")).sum())
-    add("Q11", "validity", "orders", "distance_km", "Distance stored as text (buckets/units)", non_numeric_distance, total)
-    add("Q12", "completeness", "orders", "distance_km", "Missing distance", int(distance_text.fillna("").eq("").sum()), total)
+    add(
+        "Q11",
+        "validity",
+        "orders",
+        "distance_km",
+        "Distance stored as text (buckets/units)",
+        int((distance_numeric.isna() & distance_text.fillna("").ne("")).sum()),
+        total,
+    )
+    add(
+        "Q12",
+        "completeness",
+        "orders",
+        "distance_km",
+        "Missing distance",
+        int(distance_text.fillna("").eq("").sum()),
+        total,
+    )
 
-    outliers = 0
-    for column, limits in cleaning["bounds"].items():
-        values = _numeric(orders, column)
-        outliers += int((values < float(limits["min"])).sum() + (values > float(limits["max"])).sum())
-    add("Q13", "validity", "orders", "durations", "Durations outside physical bounds", outliers, total)
+    add(
+        "Q13",
+        "validity",
+        "orders",
+        "durations",
+        "Durations outside physical bounds",
+        duration_outliers(orders, cleaning["bounds"]),
+        total,
+    )
 
     status_domain = set(contract["tables"]["orders"]["columns"]["order_status"]["domain"])
     add(
@@ -194,7 +286,7 @@ def detect_issues(tables: dict[str, pd.DataFrame]) -> list[IssueFinding]:
         "consistency",
         "orders",
         "order_status",
-        "Status values outside the 6-value contract domain",
+        "Status values outside the contract domain",
         int((~orders["order_status"].isin(status_domain)).sum()),
         total,
     )
@@ -223,23 +315,44 @@ def detect_issues(tables: dict[str, pd.DataFrame]) -> list[IssueFinding]:
         len(names),
     )
 
-    orphans = _orphan_count(tables)
-    add("Q17", "consistency", "orders", "foreign keys", "Foreign keys that do not resolve", orphans, total)
-
+    add(
+        "Q17",
+        "consistency",
+        "orders",
+        "foreign keys",
+        "Foreign keys that do not resolve",
+        orphan_keys_total(tables),
+        total,
+    )
     add(
         "Q18",
         "consistency",
         "orders",
         "timestamps",
         "Deliveries recorded before pickup",
-        _delivery_before_pickup(orders),
+        delivery_before_pickup(orders),
+        total,
+    )
+    add(
+        "Q19",
+        "consistency",
+        "orders",
+        "amounts",
+        "Rows where total does not equal its components",
+        tie_out_failures(orders),
         total,
     )
 
-    add("Q19", "consistency", "orders", "amounts", "Rows where total does not equal its components", _tie_out_failures(orders), total)
-
-    required_cells, required_nulls = _required_null_cells(tables, contract)
-    add("Q20", "completeness", "all", "required columns", "Nulls in non-nullable contract columns", required_nulls, required_cells)
+    cells, nulls = required_cell_counts(tables, contract)
+    add(
+        "Q20",
+        "completeness",
+        "all",
+        "required columns",
+        "Nulls in non-nullable contract columns",
+        nulls,
+        cells,
+    )
 
     findings.sort(key=lambda finding: (-finding.affected, finding.issue_id))
     return findings
@@ -257,65 +370,6 @@ def _majority_spellings(values: pd.Series) -> set[str]:
     return set(counts.drop_duplicates("key")["raw"])
 
 
-def _orphan_count(tables: dict[str, pd.DataFrame]) -> int:
-    """Count foreign keys that do not resolve to a parent row."""
-    total = 0
-    for relation in foreign_keys():
-        child, column = relation["child"], relation["column"]
-        parent, parent_column = relation["parent"], relation["parent_column"]
-        if child not in tables or parent not in tables:
-            continue
-        values = tables[child][column].dropna()
-        known = set(tables[parent][parent_column].dropna())
-        total += int((~values.isin(known)).sum())
-    return total
-
-
-def _delivery_before_pickup(orders: pd.DataFrame) -> int:
-    placed = orders["picked_up_at"].astype("string").str.strip()
-    delivered = orders["delivered_at"].astype("string").str.strip()
-    pickup_dt = pd.to_datetime(placed, errors="coerce", format="mixed")
-    delivered_dt = pd.to_datetime(delivered, errors="coerce", format="mixed")
-    both = pickup_dt.notna() & delivered_dt.notna()
-    return int((delivered_dt[both] < pickup_dt[both]).sum())
-
-
-def _tie_out_failures(orders: pd.DataFrame) -> int:
-    components = ["subtotal", "packaging_charge", "delivery_fee", "tax", "discount", "total_amount"]
-
-    def parse(column: str) -> pd.Series:
-        text = orders[column].astype("string").str.replace("₹", "", regex=False)
-        text = text.str.replace("$", "", regex=False).str.replace(",", "", regex=False)
-        return pd.to_numeric(text, errors="coerce")
-
-    values = {column: parse(column) for column in components}
-    expected = (
-        values["subtotal"]
-        + values["packaging_charge"]
-        + values["delivery_fee"]
-        + values["tax"]
-        - values["discount"]
-    )
-    delta = (values["total_amount"] - expected).abs()
-    return int((delta > 0.01).sum())
-
-
-def _required_null_cells(tables: dict[str, pd.DataFrame], contract: dict[str, Any]) -> tuple[int, int]:
-    """Count nulls in columns the contract declares non-nullable."""
-    cells = 0
-    nulls = 0
-    for table, spec in contract["tables"].items():
-        if table not in tables:
-            continue
-        frame = tables[table]
-        for column, column_spec in spec["columns"].items():
-            if column not in frame.columns or column_spec.get("nullable", True):
-                continue
-            cells += len(frame)
-            nulls += int(frame[column].isna().sum())
-    return cells, nulls
-
-
 def quality_metrics(tables: dict[str, pd.DataFrame]) -> dict[str, float]:
     """The measurements used for the before/after comparison."""
     orders = tables["orders"]
@@ -323,30 +377,19 @@ def quality_metrics(tables: dict[str, pd.DataFrame]) -> dict[str, float]:
     cleaning = load_cleaning_config()
     total = len(orders)
 
-    required_cells, required_nulls = _required_null_cells(tables, contract)
-    status_variants = max(0, int(orders["order_status"].nunique(dropna=True)) - 6)
+    cells, nulls = required_cell_counts(tables, contract)
     city_variants = 0
     for table in ("zones", "restaurants"):
         cities = tables[table]["city"].astype("string").str.strip()
-        canonical = cities.str.lower().str.replace(r"\s+", " ", regex=True).nunique()
-        city_variants += int(max(0, cities.nunique() - canonical))
-
-    outliers = 0
-    for column, limits in cleaning["bounds"].items():
-        values = _numeric(orders, column)
-        outliers += int((values < float(limits["min"])).sum() + (values > float(limits["max"])).sum())
+        lowered = cities.str.lower().str.replace(r"\s+", " ", regex=True)
+        city_variants += int(max(0, cities.nunique() - lowered.nunique()))
 
     return {
         "orders_rows": float(total),
-        "duplicate_rows": float(orders.duplicated().sum()),
-        "duplicate_order_ids": float(orders["order_id"].duplicated().sum()),
-        "required_null_pct": round(100.0 * required_nulls / max(required_cells, 1), 3),
-        "invalid_ratings": float(
-            (
-                orders["customer_rating"].astype("string").str.strip().fillna("").ne("")
-                & ~_numeric(orders, "customer_rating").between(1, 5)
-            ).sum()
-        ),
+        "duplicate_rows": float(duplicate_rows(orders)),
+        "duplicate_order_ids": float(duplicate_order_ids(orders)),
+        "required_null_pct": round(100.0 * nulls / max(cells, 1), 3),
+        "invalid_ratings": float(invalid_rating_mask(orders).sum()),
         "distance_not_numeric": float(
             (
                 pd.to_numeric(orders["distance_km"], errors="coerce").isna()
@@ -354,20 +397,23 @@ def quality_metrics(tables: dict[str, pd.DataFrame]) -> dict[str, float]:
             ).sum()
         ),
         "distance_missing": float(orders["distance_km"].isna().sum()),
-        "duration_outliers": float(outliers),
-        "status_variant_values": float(status_variants),
+        "duration_outliers": float(duration_outliers(orders, cleaning["bounds"])),
+        "status_variant_values": float(max(0, orders["order_status"].nunique() - 6)),
         "city_variant_values": float(city_variants),
-        "foreign_currency_rows": float(
-            orders["subtotal"].astype("string").str.strip().str.startswith("$", na=False).sum()
-        ),
-        "fk_orphans": float(_orphan_count(tables)),
-        "tie_out_failures": float(_tie_out_failures(orders)),
-        "delivery_before_pickup": float(_delivery_before_pickup(orders)),
+        "foreign_currency_rows": float(foreign_currency_mask(orders).sum()),
+        "fk_orphans": float(orphan_keys_total(tables)),
+        "tie_out_failures": float(tie_out_failures(orders)),
+        "delivery_before_pickup": float(delivery_before_pickup(orders)),
     }
 
 
 def scorecard(metrics: dict[str, float]) -> dict[str, float]:
-    """Summarise the metrics into four 0-100 quality dimensions."""
+    """Summarise the metrics into four 0-100 quality dimensions.
+
+    Weights are equal by design: the score is a deliberately simple heuristic
+    that makes regressions visible, not a model of business impact. The
+    per-issue table and the recovery figures are the substantive evidence.
+    """
     rows = max(metrics["orders_rows"], 1.0)
     completeness = 100.0 - metrics["required_null_pct"]
     uniqueness = 100.0 * max(0.0, 1.0 - metrics["duplicate_rows"] / rows)
@@ -386,7 +432,7 @@ def scorecard(metrics: dict[str, float]) -> dict[str, float]:
         + metrics["duplicate_order_ids"]
     ) / rows
     consistency = 100.0 * max(0.0, 1.0 - min(1.0, consistency_penalty))
-    overall = round(np.mean([completeness, uniqueness, validity, consistency]), 2)
+    overall = round(float(np.mean([completeness, uniqueness, validity, consistency])), 2)
     return {
         "completeness": round(completeness, 2),
         "uniqueness": round(uniqueness, 2),

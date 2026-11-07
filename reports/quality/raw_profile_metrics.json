@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-11-07T18:26:48Z",
+  "generated_at": "2026-11-07T18:50:52Z",
   "issues": [
     {
       "affected": 68112,
@@ -81,7 +81,7 @@
     {
       "affected": 2761,
       "column": "order_status",
-      "description": "Status values outside the 6-value contract domain",
+      "description": "Status values outside the contract domain",
       "dimension": "consistency",
       "issue_id": "Q14",
       "severity": "high",
@@ -101,9 +101,20 @@
       "total": 45900
     },
     {
+      "affected": 1343,
+      "column": "customer_rating",
+      "description": "Non-numeric or out-of-range ratings",
+      "dimension": "validity",
+      "issue_id": "Q05",
+      "severity": "medium",
+      "share_pct": 2.926,
+      "table": "orders",
+      "total": 45900
+    },
+    {
       "affected": 900,
       "column": "order_id",
-      "description": "Duplicate order identifiers (after key normalisation)",
+      "description": "Duplicate order identifiers (before key normalisation)",
       "dimension": "uniqueness",
       "issue_id": "Q02",
       "severity": "medium",
@@ -119,17 +130,6 @@
       "issue_id": "Q10",
       "severity": "medium",
       "share_pct": 1.499,
-      "table": "orders",
-      "total": 45900
-    },
-    {
-      "affected": 553,
-      "column": "customer_rating",
-      "description": "Non-numeric or out-of-range ratings",
-      "dimension": "validity",
-      "issue_id": "Q05",
-      "severity": "medium",
-      "share_pct": 1.205,
       "table": "orders",
       "total": 45900
     },

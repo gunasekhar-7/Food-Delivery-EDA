@@ -149,6 +149,33 @@ tables:
       rating_comment:            { dtype: string, nullable: true,  description: "Optional free-text customer comment." }
       device_platform:           { dtype: string, nullable: false, domain: [Android, iOS, Web], description: "Customer app/platform used to order." }
 
+# Contract for the quarantine output. Quarantined rows never enter the clean
+# table, so without this block they would be the only unvalidated artefact the
+# pipeline writes.
+quarantine:
+  table: orders_quarantined
+  description: >
+    Orders excluded from the clean snapshot because their monetary values are
+    denominated in an unconfirmed currency. They are preserved for review and
+    reprocessing, never converted at an assumed exchange rate.
+  required_columns:
+    - order_id
+    - customer_id
+    - restaurant_id
+    - zone_id
+    - order_status
+    - subtotal
+    - total_amount
+    - quarantine_reason
+  non_null_columns:
+    - order_id
+    - order_status
+    - subtotal
+    - total_amount
+    - quarantine_reason
+  allowed_reasons:
+    - foreign_currency
+
 # Columns added by the cleaning layer. They are NOT part of the raw export and
 # are therefore excluded from `raw_contract` and from the generator tests.
 derived_columns:

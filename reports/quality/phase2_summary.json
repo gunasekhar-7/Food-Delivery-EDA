@@ -48,7 +48,7 @@
     "rows": 44323,
     "rows_with_a_documented_flag": 22998
   },
-  "generated_at": "2026-11-07T18:26:42Z",
+  "generated_at": "2026-11-07T18:51:21Z",
   "recovery": [
     {
       "column": "customer_id",
@@ -615,7 +615,15 @@
   "summary": {
     "contract_ok": true,
     "contract_problems": {},
-    "generated_at": "2026-11-07T18:26:42Z",
+    "generated_at": "2026-11-07T18:51:21Z",
+    "input_sha256": {
+      "calendar": "ac10b36d9f05f6296b94876a90426ebc1fb3a8f45d30cfd7d2193e5879f42898",
+      "customers": "36e748e9a5b9bd8f653e80f2bc0645c3b36954fecb0bdd5476e060de4b15a030",
+      "orders": "7e49ada2a49ece87d73af31283a02f938cfa5dc7f94041904cb4806777c8c2c9",
+      "restaurants": "9de153161c2ecca264efd200e97ad227236514ddb4a9cbadfce64ed9a66310cb",
+      "riders": "2b306853a871a15b26f127b3c0537e4d18a7049eb2dc5171731af02d17f867b4",
+      "zones": "5ea288d6f3e9d8a9c14bd3270ee7d570747b4e1458dd0939e4d471270a5400ea"
+    },
     "ok": true,
     "orders": {
       "after": 44323,

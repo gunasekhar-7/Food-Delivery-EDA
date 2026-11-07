@@ -86,7 +86,8 @@ def haversine_km(
     dphi = np.radians(lat2 - lat1)
     dlambda = np.radians(lon2 - lon1)
     a = np.sin(dphi / 2.0) ** 2 + np.cos(phi1) * np.cos(phi2) * np.sin(dlambda / 2.0) ** 2
-    return 2.0 * radius * np.arcsin(np.sqrt(a))
+    distance = 2.0 * radius * np.arcsin(np.sqrt(a))
+    return np.asarray(distance, dtype=float)
 
 
 def _hour_multiplier(hour: np.ndarray) -> np.ndarray:
@@ -253,7 +254,7 @@ def _sample_traffic(hour: np.ndarray, rng: np.random.Generator) -> np.ndarray:
         np.searchsorted(np.cumsum(peak_probs), draw, side="right"),
         np.searchsorted(np.cumsum(off_probs), draw, side="right"),
     )
-    return options[np.clip(index, 0, len(options) - 1)]
+    return np.asarray(options[np.clip(index, 0, len(options) - 1)])
 
 
 def _sample_weather(month: np.ndarray, rng: np.random.Generator) -> np.ndarray:
@@ -531,9 +532,7 @@ def build_orders(
             "tax": tax,
             "total_amount": total,
             "payment_method": payment_method,
-            "promo_code": np.where(
-                promo_mask, rng.choice(promo_codes, size=n), None
-            ),
+            "promo_code": _optional_codes(promo_mask, rng.choice(promo_codes, size=n)),
             "preparation_time_min": np.round(prep_time, 2),
             "rider_assignment_wait_min": np.round(assignment_wait, 2),
             "pickup_wait_min": np.round(pickup_wait, 2),
@@ -592,3 +591,14 @@ def _build_items_summary(
         picks = rng.choice(pool, size=int(min(count, len(pool))), replace=False)
         summaries.append(", ".join(f"1 x {name}" for name in picks))
     return summaries
+
+
+def _optional_codes(mask: np.ndarray, codes: np.ndarray) -> np.ndarray:
+    """Return promo codes where the mask is true and ``None`` elsewhere.
+
+    Built explicitly as an object array: ``np.where`` cannot mix strings and
+    ``None`` without upcasting to a type that loses the null.
+    """
+    values = np.array(codes, dtype=object)
+    values[~np.asarray(mask, dtype=bool)] = None
+    return values

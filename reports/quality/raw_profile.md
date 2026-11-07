@@ -1,6 +1,6 @@
 # Raw Data Profiling Report
 
-**Generated:** 2026-11-07T18:26:48Z  
+**Generated:** 2026-11-07T18:50:52Z  
 **Source:** `data/raw/` (the immutable snapshot; never edited by this report)
 
 ## Quality scorecard
@@ -45,11 +45,11 @@ Scores are derived from the measured issues below: completeness from nulls in no
 | Q06 | completeness | orders | customer_rating | Missing ratings (non-response, not an error) | 9,323 | 20.31 | high |
 | Q12 | completeness | orders | distance_km | Missing distance | 4,014 | 8.74 | high |
 | Q20 | completeness | all | required columns | Nulls in non-nullable contract columns | 4,014 | 0.33 | low |
-| Q14 | consistency | orders | order_status | Status values outside the 6-value contract domain | 2,761 | 6.01 | high |
+| Q14 | consistency | orders | order_status | Status values outside the contract domain | 2,761 | 6.01 | high |
 | Q08 | validity | orders | amounts | Negative amounts (refund events) | 1,792 | 3.90 | medium |
-| Q02 | uniqueness | orders | order_id | Duplicate order identifiers (after key normalisation) | 900 | 1.96 | medium |
+| Q05 | validity | orders | customer_rating | Non-numeric or out-of-range ratings | 1,343 | 2.93 | medium |
+| Q02 | uniqueness | orders | order_id | Duplicate order identifiers (before key normalisation) | 900 | 1.96 | medium |
 | Q10 | consistency | orders | amounts | Foreign-currency (USD) rows inside INR columns | 688 | 1.50 | medium |
-| Q05 | validity | orders | customer_rating | Non-numeric or out-of-range ratings | 553 | 1.21 | medium |
 | Q19 | consistency | orders | amounts | Rows where total does not equal its components | 454 | 0.99 | medium |
 | Q13 | validity | orders | durations | Durations outside physical bounds | 345 | 0.75 | medium |
 | Q18 | consistency | orders | timestamps | Deliveries recorded before pickup | 185 | 0.40 | low |

@@ -5,6 +5,7 @@
 
 **Last updated:** 2026-11-07
 **Current phase:** 2 — complete
+**Engineering gates:** ruff · mypy (0 errors) · 101 tests at 95.83% (gate 90%) · CI on 3.11/3.12
 **Next phase:** 3 — Exploratory Data Analysis
 
 ---
@@ -14,7 +15,7 @@
 | Phase | Scope | Status |
 | --- | --- | --- |
 | 1 | Foundation, schema contract, dataset engineering | **complete** |
-| 2 | Profiling, cleaning pipeline, cleaning log, before/after QA | **complete — awaiting review** |
+| 2 | Profiling, cleaning pipeline, cleaning log, before/after QA | **complete — hardened and gated** |
 | 3 | EDA across six analytical dimensions | not started |
 | 4 | Business insights and recommendations | not started |
 | 5 | Streamlit dashboard + engineering hardening | not started |
@@ -46,7 +47,7 @@
 | --- | --- | --- | --- |
 | 1 | Raw data profiling report | `reports/quality/raw_profile.md`, `raw_profile.csv` | yes — 17 issues detected |
 | 2 | Reusable cleaning pipeline | `src/fooddelivery/cleaning/` (14 modules, 19 steps) | yes — unit-tested |
-| 3 | Cleaned dataset | `data/processed/` (6 tables + quarantine file) | yes — contract + rules pass |
+| 3 | Cleaned dataset | `data/processed/` (6 tables + quarantine, CSV + Parquet) | yes — contract + rules pass |
 | 4 | Data cleaning log | `reports/cleaning_log/cleaning_log.{csv,md}` | yes — 19 steps, justification per step |
 | 5 | Before/after quality comparison | `reports/quality/before_after_quality.md` | yes — 91.49 → 100.00 |
 | 6 | Data validation report | `reports/quality/data_validation_report.md` | yes — schema PASS, rules PASS |
@@ -90,6 +91,11 @@
 | D14 | Geometric distance imputation, not zone means | Conditional on the actual trip; the row is flagged so sensitivity checks can exclude it | `cleaning/distance.py` |
 | D15 | Flag lossy repairs instead of hiding them | Minute-precision timestamps and rounded distances cannot be restored; the report publishes strict and adjusted recovery | `cleaning/pipeline.py` |
 | D16 | Repairable causality violations are swapped back | The repaired interval is physically plausible and cross-checked against the recorded last-mile time; clearing would discard recoverable truth | `cleaning/timestamps.py` |
+| D17 | Atomic writes (temp file + `os.replace`) | An interrupted run must never leave a half-written table in `data/processed/` | `io_utils.py` |
+| D18 | Parquet alongside CSV | Parquet keeps the dtypes the cleaning layer enforced for Phase 3; CSV stays human-inspectable | `cleaning/pipeline.py` |
+| D19 | One shared `metrics` module | Profiling and validation must measure tie-out, orphans, duplicates and durations identically or the report and the gate drift apart | `metrics.py` |
+| D20 | The quarantine has its own schema contract | The quarantine file is a deliverable, not a by-product; it is validated like every other table | `config/schema.yaml`, `validation/schema.py` |
+| D21 | Raw input digests recorded per cleaning run | A cleaning report can be tied to the exact raw bytes that produced it | `cleaning/pipeline.py` |
 
 ## 5. Verification evidence
 
@@ -104,7 +110,12 @@
 | Cleaned snapshot | `python -m fooddelivery.cli clean` | pass — contract PASS, 4/4 rules PASS, exit 0 |
 | Recovery vs truth | `clean` → `recovery_headline` | 99.73% adjusted, 62.60% strict |
 | Lint | `ruff check src tests` | pass — no findings |
-| Full suite | `pytest` | pass — 86 tests |
+| Static typing | `mypy` | pass — 0 errors across 34 modules |
+| Full suite | `pytest` | pass — 101 tests, 95.83% line coverage (gate 90%) |
+| Notebook execution | `pytest --nbmake notebooks --no-cov` | pass — 2/2 execute end to end |
+| Parquet contract | `clean` → `data/processed/*.parquet` | pass — dtypes preserved (`Int64`, `boolean`, `datetime64[ns]`) |
+| Quarantine contract | `clean` → `validate_quarantine` | pass — 677 rows, required keys non-null, reasons closed |
+| CI | `.github/workflows/ci.yml` | ruff + mypy + pytest + pipeline smoke on Python 3.11 and 3.12 |
 
 ## 6. Known limitations
 
@@ -142,7 +153,7 @@ still available for recovery checks.
 source .venv/Scripts/activate
 python -m fooddelivery.cli generate      # rebuild raw + truth if needed (deterministic)
 python -m fooddelivery.cli clean         # rebuild processed + reports
-python -m pytest                         # confirm the baseline is green (86 tests)
+python -m pytest                         # confirm the baseline is green (101 tests, 90% coverage gate)
 ```
 
 Then start Phase 3 at objective 1. Do not re-derive the schema or regenerate the

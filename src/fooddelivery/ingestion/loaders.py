@@ -63,17 +63,30 @@ def read_raw_tables(
 def read_processed_tables(
     settings: Settings | None = None, processed_dir: Path | None = None
 ) -> dict[str, pd.DataFrame]:
-    """Read the cleaned snapshot (used by Phase 3 onward)."""
+    """Read the cleaned snapshot (used by Phase 3 onward).
+
+    Parquet is preferred when present: it preserves the dtypes the cleaning
+    layer enforced, so a downstream analysis never depends on CSV inference.
+    The CSV is kept as the human-inspectable interchange copy.
+    """
     settings = settings or load_settings()
     base = Path(processed_dir) if processed_dir is not None else settings.path("processed")
     tables: dict[str, pd.DataFrame] = {}
     for table in settings.tables:
-        path = base / settings.files[table]
-        if not path.is_file():
-            raise FileNotFoundError(f"Processed table is missing: {path}. Run `clean` first.")
-        tables[table] = pd.read_csv(
-            path,
-            encoding="utf-8",
-            parse_dates=["order_placed_at"] if table == "orders" else DATE_COLUMNS.get(table),
-        )
+        parquet = base / f"{table}.parquet"
+        csv_path = base / settings.files[table]
+        if parquet.is_file():
+            tables[table] = pd.read_parquet(parquet)
+        elif csv_path.is_file():
+            tables[table] = pd.read_csv(
+                csv_path,
+                encoding="utf-8",
+                parse_dates=(
+                    ["order_placed_at"] if table == "orders" else DATE_COLUMNS.get(table)
+                ),
+            )
+        else:
+            raise FileNotFoundError(
+                f"Processed table is missing: {parquet} or {csv_path}. Run `clean` first."
+            )
     return tables

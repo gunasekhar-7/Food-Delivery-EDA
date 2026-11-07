@@ -8,8 +8,6 @@ visible instead of letting it dominate an average.
 
 from __future__ import annotations
 
-from typing import Any
-
 import numpy as np
 import pandas as pd
 
@@ -147,14 +145,3 @@ def check_duration_consistency(
     )
     return frame, [record]
 
-
-def duration_summary(orders: pd.DataFrame) -> dict[str, Any]:
-    """Describe duration coverage after cleaning."""
-    return {
-        column: {
-            "non_null": int(pd.to_numeric(orders[column], errors="coerce").notna().sum()),
-            "median": float(pd.to_numeric(orders[column], errors="coerce").median()),
-        }
-        for column in DURATION_COLUMNS
-        if column in orders.columns
-    }

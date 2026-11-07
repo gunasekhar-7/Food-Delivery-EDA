@@ -6,6 +6,9 @@ numpy==2.1.3
 # Configuration + documentation generation
 PyYAML==6.0.2
 
+# Typed columnar output for the cleaned layer
+pyarrow==26.0.1
+
 # Visualization layer (used from Phase 3 onward)
 matplotlib==3.9.2
 seaborn==0.13.2
