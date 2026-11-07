@@ -149,6 +149,37 @@ tables:
       rating_comment:            { dtype: string, nullable: true,  description: "Optional free-text customer comment." }
       device_platform:           { dtype: string, nullable: false, domain: [Android, iOS, Web], description: "Customer app/platform used to order." }
 
+# Columns added by the cleaning layer. They are NOT part of the raw export and
+# are therefore excluded from `raw_contract` and from the generator tests.
+derived_columns:
+  description: >
+    Analysis-ready columns computed by the cleaning pipeline from contract
+    columns alone. Documented here so notebooks, tests and the dashboard share
+    one definition of lateness, calendar fields and revenue.
+  columns:
+    order_date:            { dtype: date,   nullable: false, description: "Calendar date of order_placed_at (midnight-normalised)." }
+    order_hour:            { dtype: int,    nullable: false, min: 0,  max: 23, description: "Hour of day the order was placed (0-23, IST)." }
+    order_day_of_week:     { dtype: string, nullable: false, description: "Weekday name of order_placed_at." }
+    order_month:           { dtype: int,    nullable: false, min: 1,  max: 12, description: "Month number of order_placed_at." }
+    order_year:            { dtype: int,    nullable: false, description: "Year of order_placed_at." }
+    is_weekend:            { dtype: bool,   nullable: false, description: "Saturday or Sunday." }
+    is_late:               { dtype: bool,   nullable: true,  description: "Delivered after promised_eta_min; null for non-delivered orders." }
+    late_by_min:           { dtype: float,  nullable: true,  min: 0.0, description: "Minutes beyond the promised ETA; null for non-delivered orders." }
+    prep_share_pct:        { dtype: float,  nullable: true,  description: "preparation_time_min as a percentage of total_time_min." }
+    last_mile_share_pct:   { dtype: float,  nullable: true,  description: "last_mile_time_min as a percentage of total_time_min." }
+    net_food_revenue:      { dtype: float,  nullable: true,  description: "subtotal - discount for delivered orders (INR); null otherwise." }
+    has_rating:            { dtype: bool,   nullable: false, description: "Whether customer_rating is present after validation." }
+    rating_invalid:        { dtype: bool,   nullable: false, description: "Whether the raw rating was non-numeric or outside 1-5." }
+    rider_assigned:        { dtype: bool,   nullable: false, description: "Whether rider_id is present." }
+    distance_imputed:      { dtype: bool,   nullable: false, description: "Whether distance_km was estimated from coordinates." }
+    currency_quarantined:  { dtype: bool,   nullable: false, description: "Whether the row was quarantined for being denominated in USD." }
+    is_refund:             { dtype: bool,   nullable: false, description: "Whether any amount carried a negative (refund) sign in the source." }
+    time_order_violation:  { dtype: bool,   nullable: false, description: "Whether the row needed a timestamp causality repair." }
+    timestamp_minute_precision: { dtype: bool, nullable: false, description: "Whether order_placed_at came from a format without seconds." }
+    distance_approximate:  { dtype: bool,   nullable: false, description: "Whether distance_km was rounded by the source format (bucket or whole km)." }
+    duration_outlier:      { dtype: bool,   nullable: false, description: "Whether a duration fell outside its physical bounds." }
+    duration_inconsistent: { dtype: bool,   nullable: false, description: "Whether stage durations did not sum to total_time_min." }
+
 # Foreign keys used by the referential-integrity rule.
 foreign_keys:
   - { child: orders,      column: customer_id,   parent: customers, parent_column: customer_id }

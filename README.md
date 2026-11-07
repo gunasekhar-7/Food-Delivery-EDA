@@ -3,7 +3,8 @@
 An end-to-end analytics platform that turns raw, messy food-delivery order data into a
 validated warehouse, evidence-based business insights and an interactive dashboard.
 
-**Status: Phase 1 of 6 complete** — project foundation and dataset engineering.
+**Status: Phase 2 of 6 complete** — project foundation, dataset engineering and a
+measured cleaning pipeline (raw → validated warehouse).
 
 > ### Data disclosure
 > The dataset in this repository is **simulated**. It is produced by this project's own
@@ -60,11 +61,11 @@ generation ──► data/raw/          dirty CSVs + MANIFEST.json (SHA-256, row
       │           │                defects audited in data/reference/
       │           └──► data/reference/   ground truth, never mutated
       ▼
-ingestion ──► staging             typed, de-duplicated, standardised       (Phase 2)
+ingestion ──► staging             typed, de-duplicated, standardised       (complete)
       ▼
-cleaning  ──► processed           validated business tables + metrics      (Phase 2)
+cleaning  ──► processed           validated business tables + metrics      (complete)
       ▼
-validation                        schema contract + domain rules           (Phase 1/2)
+validation                        schema contract + domain rules           (complete)
       ▼
 analysis  ──► marts               KPIs, time, restaurant, geo, ops        (Phase 3/4)
       ▼
@@ -79,15 +80,19 @@ the generated data dictionary and the tests, so documentation cannot drift from 
 ```
 config/        settings.yaml · schema.yaml · generation.yaml
 data/          raw/ · reference/ · staging/ · processed/ · sample/   (only sample/ is committed)
-docs/          requirements · data model · dictionary · generation · state · adr/
-notebooks/     profiling, cleaning, EDA                                  (Phases 2–3)
+docs/          requirements · data model · dictionary · generation · cleaning · state · adr/
+notebooks/     01_data_profiling · 02_data_cleaning · 03 EDA                (Phases 2–3)
 src/fooddelivery/
-  config.py logging_config.py io_utils.py docs_builder.py cli.py
+  config.py logging_config.py io_utils.py docs_builder.py reporting.py cli.py
   generation/  dimensions.py model.py issues.py build.py
   validation/  schema.py rules.py
-  ingestion/ cleaning/ analysis/ visualization/                         (Phases 2–5)
+  ingestion/   loaders.py
+  cleaning/    records identifiers dedupe timestamps money distance durations
+               categories missing quarantine features dtypes pipeline
+  profiling/   profile.py
+  analysis/ visualization/                                              (Phases 3–5)
 reports/       figures/ · quality/ · cleaning_log/ · business_insights/ · logs/
-tests/         generation · schema contract · defect recovery · project layout
+tests/         generation · schema · defect recovery · cleaning · profiling · layout
 ```
 
 ## Quickstart
@@ -107,8 +112,10 @@ Build and verify the dataset:
 ```bash
 python -m fooddelivery.cli generate     # writes data/raw/, data/reference/, data/sample/
 python -m fooddelivery.cli verify       # re-hashes raw files, checks the column contract
+python -m fooddelivery.cli profile      # profiles the raw snapshot and detects issues
+python -m fooddelivery.cli clean        # cleans, validates and writes reports
 python -m fooddelivery.cli docs         # regenerates docs/DATA_DICTIONARY.md
-python -m pytest                        # 55 tests
+python -m pytest                        # 86 tests
 ```
 
 The build is deterministic: the same seed and configuration produce byte-identical CSVs.
@@ -129,6 +136,36 @@ without running a full generation.
 | Generation model + defect catalogue | [`docs/DATA_GENERATION.md`](docs/DATA_GENERATION.md) |
 | Verification report | `reports/quality/phase1_summary.md` (generated) |
 | Project state | [`docs/PROJECT_STATE.md`](docs/PROJECT_STATE.md) |
+
+## Phase 2 deliverables
+
+| Deliverable | Location |
+| --- | --- |
+| Raw data profiling report | `reports/quality/raw_profile.md` + `.csv` |
+| Reusable cleaning pipeline (19 steps) | `src/fooddelivery/cleaning/` |
+| Cleaned dataset + quarantine file | `data/processed/` |
+| Data cleaning log | `reports/cleaning_log/cleaning_log.csv` (and `.md`) |
+| Before/after quality comparison | `reports/quality/before_after_quality.md` |
+| Data validation report | `reports/quality/data_validation_report.md` |
+| Cleaning methodology | [`docs/CLEANING_METHODOLOGY.md`](docs/CLEANING_METHODOLOGY.md) |
+| Profiling and cleaning notebooks | `notebooks/01_data_profiling.ipynb`, `notebooks/02_data_cleaning.ipynb` |
+
+### What cleaning achieved
+
+| Measure | Raw | Cleaned |
+| --- | --- | --- |
+| Rows | 45,900 | 44,323 (+677 quarantined, 1,577 duplicates removed) |
+| Quality score (completeness / uniqueness / validity / consistency) | 91.49 | **100.00** |
+| Invalid ratings | 1,343 | 0 (1,305 flagged as unrecoverable) |
+| Non-numeric distances | 12,099 | 0 |
+| Duplicate order keys | 900 | 0 |
+| Financial tie-out failures | 454 | 0 |
+
+Recovery against ground truth: **99.73%** of rows identical on all 39 canonical
+columns once rows with a documented, lossy source defect are excluded (62.60%
+strictly). Two source formats destroy information — timestamps without seconds and
+distances rounded to whole kilometres — so those rows are flagged rather than
+guessed. See [`docs/CLEANING_METHODOLOGY.md`](docs/CLEANING_METHODOLOGY.md) §6.
 
 ## The twelve deliberate defects
 
@@ -155,13 +192,13 @@ an exact row count, so cleaning effectiveness is measurable rather than asserted
 | Phase | Scope | Status |
 | --- | --- | --- |
 | 1 | Foundation, schema contract, dataset engineering | **complete** |
-| 2 | Profiling, reusable cleaning pipeline, cleaning log, before/after QA | next |
-| 3 | EDA across performance, time, restaurant, geography, operations, satisfaction | planned |
+| 2 | Profiling, reusable cleaning pipeline, cleaning log, before/after QA | **complete** |
+| 3 | EDA across performance, time, restaurant, geography, operations, satisfaction | next |
 | 4 | 5–10 evidence-based insights and recommendations | planned |
 | 5 | Streamlit dashboard + engineering hardening | planned |
 | 6 | Testing, documentation, resume package | planned |
 
-## Limitations (Phase 1)
+## Limitations (Phases 1–2)
 
 - The dataset is simulated; absolute levels are assumptions, not measurements.
 - Timestamps are naive local time (IST). Timezone handling is out of scope and documented.
@@ -170,6 +207,10 @@ an exact row count, so cleaning effectiveness is measurable rather than asserted
 - Cancelled orders retain financial fields (charged, then refunded off-platform); revenue
   KPIs must filter on `order_status == 'Delivered'`.
 - The `Pending`/`In Progress` state that a live export would contain is not simulated.
+- Cleaning removes 1,577 of 45,900 raw rows (900 duplicates, 677 quarantined USD
+  orders), so order-count KPIs are 1.5% below the raw export.
+- Timestamp seconds and sub-kilometre distances are absent from two source formats;
+  exact row-level equality with the ground truth therefore tops out below 100%.
 
 ## License
 

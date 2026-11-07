@@ -1,0 +1,85 @@
+table,column,dtype,rows,non_null,null_pct,distinct,numeric_share_pct,min,max,top_value,top_share_pct
+orders,order_id,object,45900,45900,0.0,45000,0.0,,,ORD-2024-020837,0.0
+orders,customer_id,object,45900,45900,0.0,8642,0.0,,,C03581,0.11
+orders,restaurant_id,object,45900,45900,0.0,60,0.0,,,R022,4.79
+orders,rider_id,object,45900,44156,3.8,200,0.0,,,RD074,0.7
+orders,zone_id,object,45900,45900,0.0,12,0.0,,,Z09,10.21
+orders,delivery_latitude,object,45900,45900,0.0,41251,100.0,12.884607,28.66526,12.977687,0.01
+orders,delivery_longitude,object,45900,45900,0.0,40880,100.0,72.804826,77.773569,77.637364,0.01
+orders,order_placed_at,object,45900,45900,0.0,44883,4.39,,,10/01/2024 01:11 PM,0.01
+orders,order_accepted_at,object,45900,45138,1.66,44214,0.0,,,2024-03-19 22:37:33,0.01
+orders,prep_completed_at,object,45900,41752,9.04,40909,0.0,,,2024-03-23 20:07:18,0.0
+orders,picked_up_at,object,45900,41752,9.04,40913,0.0,,,2024-04-07 20:05:11,0.01
+orders,delivered_at,object,45900,41752,9.04,40911,0.0,,,2024-11-23 09:10:24,0.01
+orders,cancelled_at,object,45900,4148,90.96,4067,0.0,,,2024-01-29 11:49:41,0.05
+orders,order_status,object,45900,45900,0.0,15,0.0,,,Delivered,85.41
+orders,cancellation_reason,object,45900,4148,90.96,10,0.0,,,No rider available in zone,18.37
+orders,delivery_mode,object,45900,45900,0.0,2,0.0,,,Platform Rider,96.01
+orders,distance_km,object,45900,41886,8.75,1813,71.11,,,1km,5.78
+orders,item_count,object,45900,45900,0.0,6,100.0,1.0,6.0,1,48.22
+orders,items_summary,object,45900,45900,0.0,3207,0.0,,,1 x Garlic Naan,1.86
+orders,cuisine,object,45900,45900,0.0,9,0.0,,,North Indian,25.81
+orders,subtotal,object,45900,45900,0.0,37110,73.77,,,$3.99,0.02
+orders,packaging_charge,object,45900,45900,0.0,24,73.77,,,7.0,35.72
+orders,delivery_fee,object,45900,45900,0.0,20,73.77,,,0.0,22.07
+orders,discount,object,45900,45900,0.0,11420,73.77,,,0.0,47.88
+orders,tax,object,45900,45900,0.0,10510,73.77,,,$0.15,0.08
+orders,total_amount,object,45900,45900,0.0,37634,73.77,,,$3.38,0.02
+orders,payment_method,object,45900,45900,0.0,5,0.0,,,UPI,55.18
+orders,promo_code,object,45900,16147,64.82,4,0.0,,,FEAST20,25.24
+orders,preparation_time_min,object,45900,41752,9.04,3556,100.0,4.0,999.0,999.0,0.28
+orders,rider_assignment_wait_min,object,45900,45138,1.66,1323,100.0,0.4,14.0,14.0,1.04
+orders,pickup_wait_min,object,45900,41752,9.04,530,100.0,0.0,5.93,0.0,7.33
+orders,last_mile_time_min,object,45900,41752,9.04,5275,100.0,0.2,90.0,1.5,0.64
+orders,total_time_min,object,45900,41752,9.04,7028,100.0,1.5,142.4,1.5,0.28
+orders,promised_eta_min,object,45900,45900,0.0,74,100.0,17.0,90.0,32,5.17
+orders,weather,object,45900,45900,0.0,5,0.0,,,Clear,54.95
+orders,traffic_density,object,45900,45900,0.0,4,0.0,,,Medium,37.2
+orders,is_festival,object,45900,45900,0.0,2,0.0,,,False,98.3
+orders,customer_rating,object,45900,36577,20.31,14,97.84,0.0,6.0,4.5,34.91
+orders,rating_comment,object,45900,8168,82.2,12,0.0,,,Perfect packaging,17.91
+orders,device_platform,object,45900,45900,0.0,3,0.0,,,Android,61.89
+restaurants,restaurant_id,object,60,60,0.0,60,0.0,,,R001,1.67
+restaurants,restaurant_name,object,60,60,0.0,60,0.0,,,Green Express,1.67
+restaurants,cuisine_primary,object,60,60,0.0,9,0.0,,,North Indian,20.0
+restaurants,zone_id,object,60,60,0.0,12,0.0,,,Z11,13.33
+restaurants,city,object,60,60,0.0,3,0.0,,,Bengaluru,43.33
+restaurants,latitude,float64,60,60,0.0,60,100.0,12.904061,28.647568,12.971189,1.67
+restaurants,longitude,float64,60,60,0.0,60,100.0,72.827564,77.754645,77.643303,1.67
+restaurants,kitchen_capacity_per_hour,int64,60,60,0.0,31,100.0,9.0,45.0,11,8.33
+restaurants,avg_prep_baseline_min,float64,60,60,0.0,48,100.0,5.0,22.6,15.9,8.33
+restaurants,quality_score,float64,60,60,0.0,45,100.0,3.38,4.59,4.18,6.67
+restaurants,commission_rate,float64,60,60,0.0,44,100.0,0.151,0.273,0.253,6.67
+restaurants,onboarded_on,datetime64[ns],60,60,0.0,51,100.0,1.672704e+18,1.7070048e+18,2023-06-08,5.0
+restaurants,is_active,bool,60,60,0.0,2,100.0,0.0,1.0,True,96.67
+riders,rider_id,object,200,200,0.0,200,0.0,,,RD001,0.5
+riders,city,object,200,200,0.0,3,0.0,,,Delhi NCR,42.5
+riders,vehicle_type,object,200,200,0.0,4,0.0,,,Bike,50.0
+riders,joined_on,datetime64[ns],200,200,0.0,182,100.0,1.6547328e+18,1.7356032e+18,2024-08-24,1.0
+riders,avg_rating,float64,200,200,0.0,77,100.0,3.91,4.95,4.52,3.5
+riders,is_active,bool,200,200,0.0,2,100.0,0.0,1.0,True,92.0
+customers,customer_id,object,9000,9000,0.0,9000,0.0,,,C09000,0.01
+customers,signup_date,datetime64[ns],9000,9000,0.0,880,100.0,1.6725312e+18,1.7484768e+18,2023-06-11,0.26
+customers,home_zone_id,object,9000,9000,0.0,12,0.0,,,Z05,10.06
+customers,city,object,9000,9000,0.0,3,0.0,,,Bengaluru,34.36
+customers,customer_tier,object,9000,9000,0.0,3,0.0,,,returning,46.02
+customers,is_subscriber,bool,9000,9000,0.0,2,100.0,0.0,1.0,False,79.02
+zones,zone_id,object,12,12,0.0,12,0.0,,,Z01,8.33
+zones,zone_name,object,12,12,0.0,12,0.0,,,Saket,8.33
+zones,city,object,12,12,0.0,3,0.0,,,Delhi NCR,33.33
+zones,zone_type,object,12,12,0.0,3,0.0,,,residential,41.67
+zones,latitude,float64,12,12,0.0,12,100.0,12.9121,28.6428,28.5245,8.33
+zones,longitude,float64,12,12,0.0,12,100.0,72.8296,77.75,77.2066,8.33
+zones,demand_weight,float64,12,12,0.0,10,100.0,0.85,1.4,1.1,16.67
+zones,rider_supply_index,float64,12,12,0.0,9,100.0,0.75,1.15,1.05,16.67
+calendar,calendar_date,datetime64[ns],547,547,0.0,547,100.0,1.7040672e+18,1.7512416e+18,2025-06-30,0.18
+calendar,day_of_week,object,547,547,0.0,7,0.0,,,Monday,14.44
+calendar,is_weekend,bool,547,547,0.0,2,100.0,0.0,1.0,False,71.48
+calendar,is_holiday,bool,547,547,0.0,2,100.0,0.0,1.0,False,97.62
+calendar,holiday_name,object,547,13,97.62,10,0.0,,,Republic Day,15.38
+calendar,is_festival,bool,547,547,0.0,2,100.0,0.0,1.0,False,98.54
+calendar,festival_name,object,547,8,98.54,6,0.0,,,Holi,25.0
+calendar,is_payday_window,bool,547,547,0.0,2,100.0,0.0,1.0,False,78.98
+calendar,month,int64,547,547,0.0,12,100.0,1.0,12.0,1,11.33
+calendar,quarter,int64,547,547,0.0,4,100.0,1.0,4.0,2,33.27
+calendar,year,int64,547,547,0.0,2,100.0,2024.0,2025.0,2024,66.91

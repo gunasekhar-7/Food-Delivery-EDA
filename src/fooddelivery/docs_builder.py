@@ -53,6 +53,7 @@ def render_data_dictionary(contract: dict[str, Any] | None = None) -> str:
     ]
     for name in tables:
         lines.append(f"- [{name}](#{name})")
+    lines.append("- [Derived columns](#derived-columns)")
     lines += ["- [Relationships](#relationships)", ""]
 
     for name, spec in tables.items():
@@ -69,6 +70,25 @@ def render_data_dictionary(contract: dict[str, Any] | None = None) -> str:
             "| --- | --- | --- | --- | --- |",
         ]
         for column, column_spec in spec["columns"].items():
+            nullable = "yes" if column_spec.get("nullable", True) else "no"
+            description = str(column_spec.get("description", "")).replace("|", "\\|")
+            lines.append(
+                f"| `{column}` | {column_spec['dtype']} | {nullable} | "
+                f"{_constraint_text(column_spec)} | {description} |"
+            )
+        lines.append("")
+
+    derived = contract.get("derived_columns") or {}
+    if derived.get("columns"):
+        lines += [
+            "## Derived columns",
+            "",
+            str(derived.get("description", "")).strip(),
+            "",
+            "| Column | Type | Nullable | Constraints | Description |",
+            "| --- | --- | --- | --- | --- |",
+        ]
+        for column, column_spec in derived["columns"].items():
             nullable = "yes" if column_spec.get("nullable", True) else "no"
             description = str(column_spec.get("description", "")).replace("|", "\\|")
             lines.append(

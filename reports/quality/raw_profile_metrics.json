@@ -1,0 +1,215 @@
+{
+  "generated_at": "2026-11-07T18:26:48Z",
+  "issues": [
+    {
+      "affected": 68112,
+      "column": "amounts",
+      "description": "Amounts stored as currency strings",
+      "dimension": "validity",
+      "issue_id": "Q07",
+      "severity": "high",
+      "share_pct": 24.732,
+      "table": "orders",
+      "total": 275400
+    },
+    {
+      "affected": 12586,
+      "column": "order_placed_at",
+      "description": "Timestamps not in ISO or ISO-T form",
+      "dimension": "validity",
+      "issue_id": "Q04",
+      "severity": "high",
+      "share_pct": 27.42,
+      "table": "orders",
+      "total": 45900
+    },
+    {
+      "affected": 12099,
+      "column": "distance_km",
+      "description": "Distance stored as text (buckets/units)",
+      "dimension": "validity",
+      "issue_id": "Q11",
+      "severity": "high",
+      "share_pct": 26.359,
+      "table": "orders",
+      "total": 45900
+    },
+    {
+      "affected": 10573,
+      "column": "order_placed_at",
+      "description": "US-legacy timestamp format mixed with ISO",
+      "dimension": "consistency",
+      "issue_id": "Q03",
+      "severity": "high",
+      "share_pct": 23.035,
+      "table": "orders",
+      "total": 45900
+    },
+    {
+      "affected": 9323,
+      "column": "customer_rating",
+      "description": "Missing ratings (non-response, not an error)",
+      "dimension": "completeness",
+      "issue_id": "Q06",
+      "severity": "high",
+      "share_pct": 20.312,
+      "table": "orders",
+      "total": 45900
+    },
+    {
+      "affected": 4014,
+      "column": "distance_km",
+      "description": "Missing distance",
+      "dimension": "completeness",
+      "issue_id": "Q12",
+      "severity": "high",
+      "share_pct": 8.745,
+      "table": "orders",
+      "total": 45900
+    },
+    {
+      "affected": 4014,
+      "column": "required columns",
+      "description": "Nulls in non-nullable contract columns",
+      "dimension": "completeness",
+      "issue_id": "Q20",
+      "severity": "low",
+      "share_pct": 0.332,
+      "table": "all",
+      "total": 1208499
+    },
+    {
+      "affected": 2761,
+      "column": "order_status",
+      "description": "Status values outside the 6-value contract domain",
+      "dimension": "consistency",
+      "issue_id": "Q14",
+      "severity": "high",
+      "share_pct": 6.015,
+      "table": "orders",
+      "total": 45900
+    },
+    {
+      "affected": 1792,
+      "column": "amounts",
+      "description": "Negative amounts (refund events)",
+      "dimension": "validity",
+      "issue_id": "Q08",
+      "severity": "medium",
+      "share_pct": 3.904,
+      "table": "orders",
+      "total": 45900
+    },
+    {
+      "affected": 900,
+      "column": "order_id",
+      "description": "Duplicate order identifiers (after key normalisation)",
+      "dimension": "uniqueness",
+      "issue_id": "Q02",
+      "severity": "medium",
+      "share_pct": 1.961,
+      "table": "orders",
+      "total": 45900
+    },
+    {
+      "affected": 688,
+      "column": "amounts",
+      "description": "Foreign-currency (USD) rows inside INR columns",
+      "dimension": "consistency",
+      "issue_id": "Q10",
+      "severity": "medium",
+      "share_pct": 1.499,
+      "table": "orders",
+      "total": 45900
+    },
+    {
+      "affected": 553,
+      "column": "customer_rating",
+      "description": "Non-numeric or out-of-range ratings",
+      "dimension": "validity",
+      "issue_id": "Q05",
+      "severity": "medium",
+      "share_pct": 1.205,
+      "table": "orders",
+      "total": 45900
+    },
+    {
+      "affected": 454,
+      "column": "amounts",
+      "description": "Rows where total does not equal its components",
+      "dimension": "consistency",
+      "issue_id": "Q19",
+      "severity": "medium",
+      "share_pct": 0.989,
+      "table": "orders",
+      "total": 45900
+    },
+    {
+      "affected": 345,
+      "column": "durations",
+      "description": "Durations outside physical bounds",
+      "dimension": "validity",
+      "issue_id": "Q13",
+      "severity": "medium",
+      "share_pct": 0.752,
+      "table": "orders",
+      "total": 45900
+    },
+    {
+      "affected": 185,
+      "column": "timestamps",
+      "description": "Deliveries recorded before pickup",
+      "dimension": "consistency",
+      "issue_id": "Q18",
+      "severity": "low",
+      "share_pct": 0.403,
+      "table": "orders",
+      "total": 45900
+    },
+    {
+      "affected": 130,
+      "column": "all",
+      "description": "Byte-identical duplicate rows in the export",
+      "dimension": "uniqueness",
+      "issue_id": "Q01",
+      "severity": "low",
+      "share_pct": 0.283,
+      "table": "orders",
+      "total": 45900
+    },
+    {
+      "affected": 2,
+      "column": "restaurant_name",
+      "description": "Restaurant names with padding, case drift or doubled spaces",
+      "dimension": "consistency",
+      "issue_id": "Q16",
+      "severity": "medium",
+      "share_pct": 3.333,
+      "table": "restaurants",
+      "total": 60
+    }
+  ],
+  "metrics": {
+    "city_variant_values": 0.0,
+    "delivery_before_pickup": 185.0,
+    "distance_missing": 4014.0,
+    "distance_not_numeric": 12099.0,
+    "duplicate_order_ids": 900.0,
+    "duplicate_rows": 130.0,
+    "duration_outliers": 345.0,
+    "fk_orphans": 0.0,
+    "foreign_currency_rows": 688.0,
+    "invalid_ratings": 1343.0,
+    "orders_rows": 45900.0,
+    "required_null_pct": 0.332,
+    "status_variant_values": 9.0,
+    "tie_out_failures": 454.0
+  },
+  "score": {
+    "completeness": 99.67,
+    "consistency": 97.62,
+    "overall": 91.49,
+    "uniqueness": 99.72,
+    "validity": 68.97
+  }
+}

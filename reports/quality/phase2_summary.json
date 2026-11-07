@@ -1,0 +1,656 @@
+{
+  "after_metrics": {
+    "city_variant_values": 0.0,
+    "delivery_before_pickup": 0.0,
+    "distance_missing": 0.0,
+    "distance_not_numeric": 0.0,
+    "duplicate_order_ids": 0.0,
+    "duplicate_rows": 0.0,
+    "duration_outliers": 0.0,
+    "fk_orphans": 0.0,
+    "foreign_currency_rows": 0.0,
+    "invalid_ratings": 0.0,
+    "orders_rows": 44323.0,
+    "required_null_pct": 0.0,
+    "status_variant_values": 0.0,
+    "tie_out_failures": 0.0
+  },
+  "before_metrics": {
+    "city_variant_values": 0.0,
+    "delivery_before_pickup": 185.0,
+    "distance_missing": 4014.0,
+    "distance_not_numeric": 12099.0,
+    "duplicate_order_ids": 900.0,
+    "duplicate_rows": 130.0,
+    "duration_outliers": 345.0,
+    "fk_orphans": 0.0,
+    "foreign_currency_rows": 688.0,
+    "invalid_ratings": 1343.0,
+    "orders_rows": 45900.0,
+    "required_null_pct": 0.332,
+    "status_variant_values": 9.0,
+    "tie_out_failures": 454.0
+  },
+  "derived_checks": {
+    "delivered_orders": 40304,
+    "delivered_share_pct": 90.93,
+    "flagged_by_type": {
+      "currency_quarantined": 0,
+      "distance_approximate": 11652,
+      "distance_imputed": 3886,
+      "rating_invalid": 1305,
+      "time_order_violation": 178,
+      "timestamp_minute_precision": 10216
+    },
+    "late_share_pct": 31.39,
+    "mean_customer_rating": 4.254,
+    "median_total_time_min": 31.93,
+    "rows": 44323,
+    "rows_with_a_documented_flag": 22998
+  },
+  "generated_at": "2026-11-07T18:26:42Z",
+  "recovery": [
+    {
+      "column": "customer_id",
+      "compared": 44323,
+      "match_pct": 100.0,
+      "match_pct_excluding_flagged": 100.0,
+      "matched": 44323,
+      "matched_excluding_flagged": 21325
+    },
+    {
+      "column": "restaurant_id",
+      "compared": 44323,
+      "match_pct": 100.0,
+      "match_pct_excluding_flagged": 100.0,
+      "matched": 44323,
+      "matched_excluding_flagged": 21325
+    },
+    {
+      "column": "rider_id",
+      "compared": 44323,
+      "match_pct": 100.0,
+      "match_pct_excluding_flagged": 100.0,
+      "matched": 44323,
+      "matched_excluding_flagged": 21325
+    },
+    {
+      "column": "zone_id",
+      "compared": 44323,
+      "match_pct": 100.0,
+      "match_pct_excluding_flagged": 100.0,
+      "matched": 44323,
+      "matched_excluding_flagged": 21325
+    },
+    {
+      "column": "delivery_latitude",
+      "compared": 44323,
+      "match_pct": 100.0,
+      "match_pct_excluding_flagged": 100.0,
+      "matched": 44323,
+      "matched_excluding_flagged": 21325
+    },
+    {
+      "column": "delivery_longitude",
+      "compared": 44323,
+      "match_pct": 100.0,
+      "match_pct_excluding_flagged": 100.0,
+      "matched": 44323,
+      "matched_excluding_flagged": 21325
+    },
+    {
+      "column": "order_placed_at",
+      "compared": 44323,
+      "match_pct": 77.353,
+      "match_pct_excluding_flagged": 100.0,
+      "matched": 34285,
+      "matched_excluding_flagged": 21325
+    },
+    {
+      "column": "order_accepted_at",
+      "compared": 44323,
+      "match_pct": 100.0,
+      "match_pct_excluding_flagged": 100.0,
+      "matched": 44323,
+      "matched_excluding_flagged": 21325
+    },
+    {
+      "column": "prep_completed_at",
+      "compared": 44323,
+      "match_pct": 100.0,
+      "match_pct_excluding_flagged": 100.0,
+      "matched": 44323,
+      "matched_excluding_flagged": 21325
+    },
+    {
+      "column": "picked_up_at",
+      "compared": 44323,
+      "match_pct": 100.0,
+      "match_pct_excluding_flagged": 100.0,
+      "matched": 44323,
+      "matched_excluding_flagged": 21325
+    },
+    {
+      "column": "delivered_at",
+      "compared": 44323,
+      "match_pct": 100.0,
+      "match_pct_excluding_flagged": 100.0,
+      "matched": 44323,
+      "matched_excluding_flagged": 21325
+    },
+    {
+      "column": "cancelled_at",
+      "compared": 44323,
+      "match_pct": 100.0,
+      "match_pct_excluding_flagged": 100.0,
+      "matched": 44323,
+      "matched_excluding_flagged": 21325
+    },
+    {
+      "column": "order_status",
+      "compared": 44323,
+      "match_pct": 100.0,
+      "match_pct_excluding_flagged": 100.0,
+      "matched": 44323,
+      "matched_excluding_flagged": 21325
+    },
+    {
+      "column": "cancellation_reason",
+      "compared": 44323,
+      "match_pct": 100.0,
+      "match_pct_excluding_flagged": 100.0,
+      "matched": 44323,
+      "matched_excluding_flagged": 21325
+    },
+    {
+      "column": "delivery_mode",
+      "compared": 44323,
+      "match_pct": 100.0,
+      "match_pct_excluding_flagged": 100.0,
+      "matched": 44323,
+      "matched_excluding_flagged": 21325
+    },
+    {
+      "column": "distance_km",
+      "compared": 44323,
+      "match_pct": 84.09,
+      "match_pct_excluding_flagged": 100.0,
+      "matched": 37271,
+      "matched_excluding_flagged": 21325
+    },
+    {
+      "column": "item_count",
+      "compared": 44323,
+      "match_pct": 100.0,
+      "match_pct_excluding_flagged": 100.0,
+      "matched": 44323,
+      "matched_excluding_flagged": 21325
+    },
+    {
+      "column": "items_summary",
+      "compared": 44323,
+      "match_pct": 100.0,
+      "match_pct_excluding_flagged": 100.0,
+      "matched": 44323,
+      "matched_excluding_flagged": 21325
+    },
+    {
+      "column": "cuisine",
+      "compared": 44323,
+      "match_pct": 100.0,
+      "match_pct_excluding_flagged": 100.0,
+      "matched": 44323,
+      "matched_excluding_flagged": 21325
+    },
+    {
+      "column": "subtotal",
+      "compared": 44323,
+      "match_pct": 100.0,
+      "match_pct_excluding_flagged": 100.0,
+      "matched": 44323,
+      "matched_excluding_flagged": 21325
+    },
+    {
+      "column": "packaging_charge",
+      "compared": 44323,
+      "match_pct": 100.0,
+      "match_pct_excluding_flagged": 100.0,
+      "matched": 44323,
+      "matched_excluding_flagged": 21325
+    },
+    {
+      "column": "delivery_fee",
+      "compared": 44323,
+      "match_pct": 100.0,
+      "match_pct_excluding_flagged": 100.0,
+      "matched": 44323,
+      "matched_excluding_flagged": 21325
+    },
+    {
+      "column": "discount",
+      "compared": 44323,
+      "match_pct": 100.0,
+      "match_pct_excluding_flagged": 100.0,
+      "matched": 44323,
+      "matched_excluding_flagged": 21325
+    },
+    {
+      "column": "tax",
+      "compared": 44323,
+      "match_pct": 100.0,
+      "match_pct_excluding_flagged": 100.0,
+      "matched": 44323,
+      "matched_excluding_flagged": 21325
+    },
+    {
+      "column": "total_amount",
+      "compared": 44323,
+      "match_pct": 100.0,
+      "match_pct_excluding_flagged": 100.0,
+      "matched": 44323,
+      "matched_excluding_flagged": 21325
+    },
+    {
+      "column": "payment_method",
+      "compared": 44323,
+      "match_pct": 100.0,
+      "match_pct_excluding_flagged": 100.0,
+      "matched": 44323,
+      "matched_excluding_flagged": 21325
+    },
+    {
+      "column": "promo_code",
+      "compared": 44323,
+      "match_pct": 100.0,
+      "match_pct_excluding_flagged": 100.0,
+      "matched": 44323,
+      "matched_excluding_flagged": 21325
+    },
+    {
+      "column": "preparation_time_min",
+      "compared": 44323,
+      "match_pct": 100.0,
+      "match_pct_excluding_flagged": 100.0,
+      "matched": 44323,
+      "matched_excluding_flagged": 21325
+    },
+    {
+      "column": "rider_assignment_wait_min",
+      "compared": 44323,
+      "match_pct": 79.024,
+      "match_pct_excluding_flagged": 100.0,
+      "matched": 35026,
+      "matched_excluding_flagged": 21325
+    },
+    {
+      "column": "pickup_wait_min",
+      "compared": 44323,
+      "match_pct": 100.0,
+      "match_pct_excluding_flagged": 100.0,
+      "matched": 44323,
+      "matched_excluding_flagged": 21325
+    },
+    {
+      "column": "last_mile_time_min",
+      "compared": 44323,
+      "match_pct": 100.0,
+      "match_pct_excluding_flagged": 100.0,
+      "matched": 44323,
+      "matched_excluding_flagged": 21325
+    },
+    {
+      "column": "total_time_min",
+      "compared": 44323,
+      "match_pct": 80.563,
+      "match_pct_excluding_flagged": 100.0,
+      "matched": 35708,
+      "matched_excluding_flagged": 21325
+    },
+    {
+      "column": "promised_eta_min",
+      "compared": 44323,
+      "match_pct": 100.0,
+      "match_pct_excluding_flagged": 100.0,
+      "matched": 44323,
+      "matched_excluding_flagged": 21325
+    },
+    {
+      "column": "weather",
+      "compared": 44323,
+      "match_pct": 100.0,
+      "match_pct_excluding_flagged": 100.0,
+      "matched": 44323,
+      "matched_excluding_flagged": 21325
+    },
+    {
+      "column": "traffic_density",
+      "compared": 44323,
+      "match_pct": 100.0,
+      "match_pct_excluding_flagged": 100.0,
+      "matched": 44323,
+      "matched_excluding_flagged": 21325
+    },
+    {
+      "column": "is_festival",
+      "compared": 44323,
+      "match_pct": 100.0,
+      "match_pct_excluding_flagged": 100.0,
+      "matched": 44323,
+      "matched_excluding_flagged": 21325
+    },
+    {
+      "column": "customer_rating",
+      "compared": 44323,
+      "match_pct": 96.489,
+      "match_pct_excluding_flagged": 99.437,
+      "matched": 42767,
+      "matched_excluding_flagged": 21205
+    },
+    {
+      "column": "rating_comment",
+      "compared": 44323,
+      "match_pct": 100.0,
+      "match_pct_excluding_flagged": 100.0,
+      "matched": 44323,
+      "matched_excluding_flagged": 21325
+    },
+    {
+      "column": "device_platform",
+      "compared": 44323,
+      "match_pct": 100.0,
+      "match_pct_excluding_flagged": 100.0,
+      "matched": 44323,
+      "matched_excluding_flagged": 21325
+    }
+  ],
+  "steps": [
+    {
+      "after_metric": "100% match on ORD-YYYY-NNNNNN",
+      "before_metric": "531 non-canonical values; 0 still non-conforming",
+      "columns": "order_id",
+      "issue": "Order identifiers arrive with casing, padding and separator drift",
+      "justification": "The business key must be canonical before de-duplication and joins; otherwise the same order appears as several entities.",
+      "rows_affected": 531,
+      "rows_modified": 531,
+      "rows_removed": 0,
+      "step_id": "C01",
+      "strategy": "Strip whitespace, upper-case, collapse internal spaces, then restore the ORD-YYYY-NNNNNN pattern from ORDYYYYNNNNNN.",
+      "table": "orders"
+    },
+    {
+      "after_metric": "45,770 rows, 0 exact duplicates",
+      "before_metric": "45,900 rows, 130 exact duplicates",
+      "columns": "all",
+      "issue": "The export contains byte-identical duplicate rows",
+      "justification": "At-least-once delivery in the export job produces exact repeats; every aggregate (orders, revenue, ratings) would otherwise be inflated.",
+      "rows_affected": 130,
+      "rows_modified": 0,
+      "rows_removed": 130,
+      "step_id": "C02",
+      "strategy": "Drop exact duplicates, keeping the first occurrence.",
+      "table": "orders"
+    },
+    {
+      "after_metric": "45,000 rows, 0 duplicate order keys, 582 value conflicts logged",
+      "before_metric": "45,770 rows, 770 duplicate order keys",
+      "columns": "order_id, total_amount",
+      "issue": "Duplicate order keys reappear with conflicting field values",
+      "justification": "One row per order is the declared grain. Keeping the first record is the only deterministic rule the source supports.",
+      "rows_affected": 770,
+      "rows_modified": 0,
+      "rows_removed": 770,
+      "step_id": "C03",
+      "strategy": "Keep the first occurrence per order_id; count conflicting values in the discarded copies so the conflict is visible, not hidden.",
+      "table": "orders"
+    },
+    {
+      "after_metric": "100% datetime64[ns]; 0 unparseable; 10,373 rows flagged timestamp_minute_precision",
+      "before_metric": "ISO 31,286, US-legacy 10,373, epoch 1,964, ISO-T 1,377; 0 unparseable",
+      "columns": "order_placed_at, order_accepted_at, prep_completed_at, picked_up_at, delivered_at, cancelled_at",
+      "issue": "order_placed_at mixes four timestamp formats across the export",
+      "justification": "A single generic parser on a mixed column is ambiguous for day/month and silently drops values; explicit formats make the recovery auditable.",
+      "rows_affected": 45000,
+      "rows_modified": 45000,
+      "rows_removed": 0,
+      "step_id": "C04",
+      "strategy": "Parse each known format explicitly in priority order, then epoch seconds. Unparseable non-empty values become missing and are counted, never guessed.",
+      "table": "orders"
+    },
+    {
+      "after_metric": "180 repaired (179 corroborated by the recorded duration), 0 cleared; 0 inversions",
+      "before_metric": "180 swapped pairs, 0 other inversions",
+      "columns": "picked_up_at, delivered_at, cancelled_at",
+      "issue": "Timestamps violate the order lifecycle (delivery before pickup, completion before acceptance)",
+      "justification": "A negative duration would corrupt every timing aggregate. Swapping back is only accepted when independent evidence confirms which value is which.",
+      "rows_affected": 180,
+      "rows_modified": 180,
+      "rows_removed": 0,
+      "step_id": "C05",
+      "strategy": "Swap pickup/delivery back when the inverted interval agrees with the recorded last-mile duration within 1 minute; otherwise clear both. Clear any other inverted later timestamp and delivery timestamps on non-delivered rows.",
+      "table": "orders"
+    },
+    {
+      "after_metric": "0 unparseable; refunds and quarantine flagged",
+      "before_metric": "66,870 currency-symbol cells, 350 negative rows, 0 unparseable",
+      "columns": "subtotal, packaging_charge, delivery_fee, discount, tax, total_amount",
+      "issue": "Amounts are serialised as currency strings and some are negative",
+      "justification": "Numeric amounts are required for every financial aggregate. A negative value is a refund event, not a negative sale, so the sign is captured in a flag instead of distorting sums.",
+      "rows_affected": 11495,
+      "rows_modified": 11145,
+      "rows_removed": 0,
+      "step_id": "C06",
+      "strategy": "Strip the currency symbol and thousands separators, coerce to numeric, take the absolute value and flag the row as a refund.",
+      "table": "orders"
+    },
+    {
+      "after_metric": "44,323 rows in the clean table; 677 preserved in orders_quarantined.csv",
+      "before_metric": "45,000 rows, 677 quarantined",
+      "columns": "all monetary columns",
+      "issue": "A slice of orders is denominated in USD inside the same amount columns",
+      "justification": "Converting would require an invented FX rate, and keeping the rows with blank amounts would break the non-null contract on monetary columns. Quarantining preserves them for review without corrupting revenue.",
+      "rows_affected": 677,
+      "rows_modified": 0,
+      "rows_removed": 677,
+      "step_id": "C07",
+      "strategy": "Move flagged rows to a quarantine file and exclude them from the clean table, so every remaining amount is INR and the contract stays valid.",
+      "table": "orders"
+    },
+    {
+      "after_metric": "40,437 numeric; 3,886 still missing; 11,652 rows flagged distance_approximate",
+      "before_metric": "1,136 buckets, 10,769 unit strings, 3,886 blanks",
+      "columns": "distance_km",
+      "issue": "Distance is stored as buckets, rounded units, free text and blanks",
+      "justification": "Distance drives almost every operational conclusion; leaving it as text makes it unusable and treating blanks as zero would flatten those relationships.",
+      "rows_affected": 15791,
+      "rows_modified": 11905,
+      "rows_removed": 0,
+      "step_id": "C08",
+      "strategy": "Parse the '<1km' bucket to its midpoint, strip the 'km' suffix from unit values, treat a rounded 0 as sub-kilometre, and leave blanks missing for geometric imputation.",
+      "table": "orders"
+    },
+    {
+      "after_metric": "0 missing; 3,886 rows flagged distance_imputed",
+      "before_metric": "3,886 missing distances",
+      "columns": "distance_km, delivery_latitude, delivery_longitude",
+      "issue": "Missing distance values cannot simply be dropped or zero-filled",
+      "justification": "A geometric estimate is conditional on the actual trip, unlike a global or zone mean, and the flag lets sensitivity checks exclude imputed rows.",
+      "rows_affected": 3886,
+      "rows_modified": 3886,
+      "rows_removed": 0,
+      "step_id": "C09",
+      "strategy": "Impute from the restaurant and delivery coordinates using the haversine distance scaled by the routing factor (1.30); flag every imputed row.",
+      "table": "orders"
+    },
+    {
+      "after_metric": "Durations consistent with timestamps where both exist",
+      "before_metric": "204,802 durations recomputed, 9,635 disagreed with the recording",
+      "columns": "preparation_time_min, rider_assignment_wait_min, pickup_wait_min, last_mile_time_min, total_time_min",
+      "issue": "Durations are stored separately from the timestamps they derive from",
+      "justification": "Timestamps are the stronger evidence. Keeping the fallback preserves orders whose timestamps were cleared for causality violations.",
+      "rows_affected": 204802,
+      "rows_modified": 204802,
+      "rows_removed": 0,
+      "step_id": "C10",
+      "strategy": "Recompute each duration from its timestamps; fall back to the recorded value only where a timestamp is missing; log values that disagree by >0.5 min.",
+      "table": "orders"
+    },
+    {
+      "after_metric": "0 out-of-range; 0 rows flagged duration_outlier",
+      "before_metric": "0 out-of-range values",
+      "columns": "distance_km, preparation_time_min, rider_assignment_wait_min, pickup_wait_min, last_mile_time_min, total_time_min",
+      "issue": "Impossible durations (999-minute preparation, sub-minute last mile)",
+      "justification": "Clipping to the bound would fabricate a plausible value. Missing plus a flag keeps the record honest and lets analysis exclude it.",
+      "rows_affected": 0,
+      "rows_modified": 0,
+      "rows_removed": 0,
+      "step_id": "C11",
+      "strategy": "Apply physical bounds from config/cleaning.yaml; out-of-range values become missing.",
+      "table": "orders"
+    },
+    {
+      "after_metric": "0 flagged duration_inconsistent",
+      "before_metric": "0 inconsistent rows",
+      "columns": "total_time_min, rider_assignment_wait_min, preparation_time_min, pickup_wait_min, last_mile_time_min",
+      "issue": "Stage durations do not sum to the reported end-to-end duration",
+      "justification": "A mismatch means one of the two sources is wrong. Silently rescaling would hide a pipeline defect.",
+      "rows_affected": 0,
+      "rows_modified": 0,
+      "rows_removed": 0,
+      "step_id": "C12",
+      "strategy": "Flag rows where the stage sum differs from total_time_min by more than 1.0 min; keep the values for root-cause review.",
+      "table": "orders"
+    },
+    {
+      "after_metric": "5 distinct status values, 0 unresolved",
+      "before_metric": "15 distinct status values, 2668 drifted cells",
+      "columns": "order_status, delivery_mode, payment_method, weather, traffic_density, device_platform",
+      "issue": "Enum columns carry case, padding and synonym drift ('completed' vs 'Delivered')",
+      "justification": "Analysis groups by these values; 'DELIVERED' and 'Delivered' would become two different outcomes and split every rate computed from them.",
+      "rows_affected": 2668,
+      "rows_modified": 2668,
+      "rows_removed": 0,
+      "step_id": "C13",
+      "strategy": "Map each value onto the contract's declared domain using a case- and whitespace-insensitive lookup; values with no match are kept and counted.",
+      "table": "orders"
+    },
+    {
+      "after_metric": "Canonical city vocabulary; one spelling per restaurant",
+      "before_metric": "3 distinct city spellings, 60 restaurant spellings, 2 drifted cells",
+      "columns": "city, restaurant_name, cuisine",
+      "issue": "City, restaurant-name and cuisine labels drift in case and padding",
+      "justification": "Every per-city and per-restaurant comparison groups on these labels; variant spellings split one entity into several.",
+      "rows_affected": 2,
+      "rows_modified": 2,
+      "rows_removed": 0,
+      "step_id": "C14",
+      "strategy": "Cities: majority spelling derived from the zone reference table. Names and cuisines: whitespace collapse plus title case.",
+      "table": "zones, restaurants, customers, orders"
+    },
+    {
+      "after_metric": "34,006 valid ratings, 1,305 flagged invalid",
+      "before_metric": "1,305 invalid ratings, 35,311 present",
+      "columns": "customer_rating",
+      "issue": "Ratings contain placeholders ('4 stars', '-', 'N/A') and out-of-range values (0, 6)",
+      "justification": "Rating non-response is behavioural, not random: unhappy customers are less likely to rate. Imputing a mean would bias satisfaction upwards and erase the lateness signal Phase 3 measures.",
+      "rows_affected": 1305,
+      "rows_modified": 1305,
+      "rows_removed": 0,
+      "step_id": "C15",
+      "strategy": "Coerce to numeric, keep values in [1, 5], set everything else to missing and flag it. No imputation.",
+      "table": "orders"
+    },
+    {
+      "after_metric": "1,685 orders flagged rider_assigned=False",
+      "before_metric": "1,685 orders without a rider",
+      "columns": "rider_id",
+      "issue": "rider_id is null for orders that were never assigned a rider",
+      "justification": "This is correct missingness, not an error. Imputing a rider would attribute undelivered orders to a partner who never touched them.",
+      "rows_affected": 1685,
+      "rows_modified": 0,
+      "rows_removed": 0,
+      "step_id": "C16",
+      "strategy": "Preserve the null and expose rider_assigned for filtering.",
+      "table": "orders"
+    },
+    {
+      "after_metric": "0 nulls; 0 labelled 'Unspecified'",
+      "before_metric": "0 non-delivered orders with no reason",
+      "columns": "cancellation_reason",
+      "issue": "Non-delivered orders without a recorded cancellation reason",
+      "justification": "A dedicated 'Unspecified' category keeps the reason breakdown additive; leaving nulls would silently drop these orders from that view.",
+      "rows_affected": 0,
+      "rows_modified": 0,
+      "rows_removed": 0,
+      "step_id": "C17",
+      "strategy": "Fill with the explicit constant 'Unspecified' so the bucket is visible.",
+      "table": "orders"
+    },
+    {
+      "after_metric": "40,304 delivered orders with a lateness verdict; 12,650 late",
+      "before_metric": "Derived fields absent",
+      "columns": "order_date, order_hour, is_late, late_by_min, prep_share_pct, net_food_revenue",
+      "issue": "Time dimensions and lateness are needed by every downstream analysis",
+      "justification": "One definition, computed once. Lateness is left undefined rather than False for non-delivered orders, because 'not late' would be a claim about an order that never arrived.",
+      "rows_affected": 44323,
+      "rows_modified": 44323,
+      "rows_removed": 0,
+      "step_id": "C18",
+      "strategy": "Derive calendar fields from order_placed_at; define lateness as total_time_min > promised_eta_min for delivered orders only; compute stage shares against total_time_min and net food revenue as subtotal - discount.",
+      "table": "orders"
+    },
+    {
+      "after_metric": "Typed; 0 failed coercions",
+      "before_metric": "All columns inferred as object",
+      "columns": "all",
+      "issue": "CSV carries no type information; every column arrives as text",
+      "justification": "Downstream code must not depend on pandas dtype inference, which changes with file content and silently produces object columns.",
+      "rows_affected": 44323,
+      "rows_modified": 44323,
+      "rows_removed": 0,
+      "step_id": "C19",
+      "strategy": "Cast identifiers and labels to string, amounts and durations to float64, counts to nullable Int64, flags to nullable boolean and timestamps to datetime64[ns]. Coercion failures are counted.",
+      "table": "orders"
+    }
+  ],
+  "summary": {
+    "contract_ok": true,
+    "contract_problems": {},
+    "generated_at": "2026-11-07T18:26:42Z",
+    "ok": true,
+    "orders": {
+      "after": 44323,
+      "before": 45900,
+      "quarantined": 677,
+      "removed": 1577
+    },
+    "outputs": {},
+    "recovery": {
+      "adjusted_row_match_pct": 99.729,
+      "cleaned_rows": 44323.0,
+      "columns_compared": 39.0,
+      "lossy_row_share_pct": 51.887,
+      "mean_column_match_pct": 97.885,
+      "rows_compared": 44323.0,
+      "rows_with_a_lossy_source_defect": 22998.0,
+      "strict_row_match_pct": 62.602,
+      "truth_rows": 45000.0
+    },
+    "rule_violations": {},
+    "rules_ok": true,
+    "score_after": {
+      "completeness": 100.0,
+      "consistency": 100.0,
+      "overall": 100.0,
+      "uniqueness": 100.0,
+      "validity": 100.0
+    },
+    "score_before": {
+      "completeness": 99.67,
+      "consistency": 97.62,
+      "overall": 91.49,
+      "uniqueness": 99.72,
+      "validity": 68.97
+    },
+    "steps": 19
+  }
+}

@@ -125,3 +125,8 @@ def load_generation_config() -> dict[str, Any]:
 def load_schema() -> dict[str, Any]:
     """Load the canonical data contract."""
     return load_yaml("schema")
+
+
+def load_cleaning_config() -> dict[str, Any]:
+    """Load cleaning rules: bounds, assumptions and the missing-value policy."""
+    return load_yaml("cleaning")

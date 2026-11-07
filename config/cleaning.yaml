@@ -1,0 +1,38 @@
+# Cleaning rules and assumptions.
+#
+# Separated from code so a reviewer can change a bound or an imputation policy
+# without reading Python. Every value here is referenced by
+# src/fooddelivery/cleaning/ and recorded in the cleaning log.
+
+version: "1.0.0"
+
+assumptions:
+  routing_factor: 1.30          # straight-line km -> road km, same factor as the source model
+  sub_km_distance_km: 0.5       # midpoint of the "<1km" bucket (never 0)
+  min_valid_rating: 1.0
+  max_valid_rating: 5.0
+
+# Physical bounds. Values outside are set to missing and flagged; nothing is
+# silently clipped, because a clipped value still asserts something false.
+bounds:
+  distance_km: { min: 0.3, max: 25.0 }
+  preparation_time_min: { min: 1.0, max: 120.0 }
+  rider_assignment_wait_min: { min: 0.0, max: 60.0 }
+  pickup_wait_min: { min: 0.0, max: 60.0 }
+  last_mile_time_min: { min: 0.5, max: 180.0 }
+  total_time_min: { min: 3.0, max: 240.0 }
+
+consistency:
+  duration_sum_tolerance_min: 1.0
+
+# Missing-value policy. "none" is a deliberate decision, not an omission: for
+# these fields the absence itself is informative and filling it would bias the
+# downstream analysis.
+imputation:
+  rating: none                  # missing-not-at-random; non-response is behavioural
+  rider_id: none                # structurally missing when no rider was ever assigned
+  distance_km: geometric        # haversine x routing factor, group median as fallback
+  cancellation_reason: constant # "Unspecified" for non-delivered rows without a reason
+
+quarantine:
+  foreign_currency: true        # excluded from revenue KPIs; never converted at an assumed rate

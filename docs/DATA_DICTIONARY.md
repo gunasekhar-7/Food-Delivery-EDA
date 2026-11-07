@@ -1,7 +1,7 @@
 # Data Dictionary
 
 > **Generated file — do not edit by hand.**
-> Rendered from `config/schema.yaml` (contract v1.0.0) on 2026-11-07 23:15
+> Rendered from `config/schema.yaml` (contract v1.0.0) on 2026-11-07 23:56
 > by `python -m fooddelivery.cli docs`.
 
 This dictionary documents every column the platform produces and consumes. The same contract is enforced by the validation layer and asserted in tests, so the table below is a description of the running system, not an aspiration.
@@ -16,6 +16,7 @@ This dictionary documents every column the platform produces and consumes. The s
 - [customers](#customers)
 - [calendar](#calendar)
 - [orders](#orders)
+- [Derived columns](#derived-columns)
 - [Relationships](#relationships)
 
 ## zones
@@ -167,6 +168,35 @@ Order fact table. One row per placed order regardless of outcome. Cancelled, rej
 | `customer_rating` | float | yes | 1.0 – 5.0 | Customer rating of the delivered order (1-5, 0.5 steps). |
 | `rating_comment` | string | yes | — | Optional free-text customer comment. |
 | `device_platform` | string | no | one of `Android`, `iOS`, `Web` | Customer app/platform used to order. |
+
+## Derived columns
+
+Analysis-ready columns computed by the cleaning pipeline from contract columns alone. Documented here so notebooks, tests and the dashboard share one definition of lateness, calendar fields and revenue.
+
+| Column | Type | Nullable | Constraints | Description |
+| --- | --- | --- | --- | --- |
+| `order_date` | date | no | — | Calendar date of order_placed_at (midnight-normalised). |
+| `order_hour` | int | no | 0 – 23 | Hour of day the order was placed (0-23, IST). |
+| `order_day_of_week` | string | no | — | Weekday name of order_placed_at. |
+| `order_month` | int | no | 1 – 12 | Month number of order_placed_at. |
+| `order_year` | int | no | — | Year of order_placed_at. |
+| `is_weekend` | bool | no | — | Saturday or Sunday. |
+| `is_late` | bool | yes | — | Delivered after promised_eta_min; null for non-delivered orders. |
+| `late_by_min` | float | yes | ≥ 0.0 | Minutes beyond the promised ETA; null for non-delivered orders. |
+| `prep_share_pct` | float | yes | — | preparation_time_min as a percentage of total_time_min. |
+| `last_mile_share_pct` | float | yes | — | last_mile_time_min as a percentage of total_time_min. |
+| `net_food_revenue` | float | yes | — | subtotal - discount for delivered orders (INR); null otherwise. |
+| `has_rating` | bool | no | — | Whether customer_rating is present after validation. |
+| `rating_invalid` | bool | no | — | Whether the raw rating was non-numeric or outside 1-5. |
+| `rider_assigned` | bool | no | — | Whether rider_id is present. |
+| `distance_imputed` | bool | no | — | Whether distance_km was estimated from coordinates. |
+| `currency_quarantined` | bool | no | — | Whether the row was quarantined for being denominated in USD. |
+| `is_refund` | bool | no | — | Whether any amount carried a negative (refund) sign in the source. |
+| `time_order_violation` | bool | no | — | Whether the row needed a timestamp causality repair. |
+| `timestamp_minute_precision` | bool | no | — | Whether order_placed_at came from a format without seconds. |
+| `distance_approximate` | bool | no | — | Whether distance_km was rounded by the source format (bucket or whole km). |
+| `duration_outlier` | bool | no | — | Whether a duration fell outside its physical bounds. |
+| `duration_inconsistent` | bool | no | — | Whether stage durations did not sum to total_time_min. |
 
 ## Relationships
 

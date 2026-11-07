@@ -4,6 +4,8 @@ Commands
 --------
 generate    Build the synthetic dataset, ground truth and audit manifest.
 verify      Check the raw snapshot against its manifest and structural contract.
+profile     Profile the raw snapshot and report every detected issue.
+clean       Run the cleaning pipeline, validate the result and write reports.
 docs        Regenerate the data dictionary from the schema contract.
 """
 
@@ -18,11 +20,27 @@ from typing import Any
 
 import pandas as pd
 
+from fooddelivery.cleaning.pipeline import run_cleaning
 from fooddelivery.config import load_settings
 from fooddelivery.docs_builder import render_data_dictionary
 from fooddelivery.generation.build import build_dataset
-from fooddelivery.io_utils import RunManifest, read_json, sha256_file
+from fooddelivery.ingestion.loaders import read_raw_tables
+from fooddelivery.io_utils import (
+    RunManifest,
+    read_json,
+    sha256_file,
+    utc_now,
+    write_csv,
+    write_json,
+)
 from fooddelivery.logging_config import configure_run_logging
+from fooddelivery.profiling.profile import (
+    detect_issues,
+    profile_columns,
+    quality_metrics,
+    scorecard,
+)
+from fooddelivery.reporting import render_raw_profile
 from fooddelivery.validation.schema import validate_required_columns
 
 
@@ -160,6 +178,99 @@ def cmd_verify(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_profile(args: argparse.Namespace) -> int:
+    """Profile the raw snapshot, detect issues and write the profiling report."""
+    settings = load_settings()
+    logger, _ = configure_run_logging(settings.path("logs"), "profile")
+    raw = read_raw_tables(settings, Path(args.raw_dir) if args.raw_dir else None)
+
+    profile = profile_columns(raw)
+    issues = detect_issues(raw)
+    metrics = quality_metrics(raw)
+    score = scorecard(metrics)
+    generated_at = utc_now()
+
+    quality_dir = settings.path("quality")
+    quality_dir.mkdir(parents=True, exist_ok=True)
+    profile_csv = quality_dir / "raw_profile.csv"
+    write_csv(profile, profile_csv)
+
+    report = quality_dir / "raw_profile.md"
+    report.write_text(
+        render_raw_profile(profile, issues, score, metrics, generated_at=generated_at),
+        encoding="utf-8",
+    )
+    metrics_path = quality_dir / "raw_profile_metrics.json"
+    write_json(
+        {
+            "generated_at": generated_at,
+            "score": score,
+            "metrics": metrics,
+            "issues": [issue.to_dict() for issue in issues],
+        },
+        metrics_path,
+    )
+
+    run = RunManifest(command="profile")
+    run.parameters = {"tables": list(raw), "issues": len(issues)}
+    run.outputs = {
+        "report": report.as_posix(),
+        "profile_csv": profile_csv.as_posix(),
+        "metrics": metrics_path.as_posix(),
+    }
+    manifest_path = run.write(settings.path("logs"), "profile")
+
+    _print(
+        {
+            "report": report.as_posix(),
+            "profile_csv": profile_csv.as_posix(),
+            "issues": len(issues),
+            "high_severity_issues": sum(1 for issue in issues if issue.severity == "high"),
+            "score": score,
+            "rows": {table: int(len(frame)) for table, frame in raw.items()},
+            "run_log": manifest_path.as_posix(),
+        }
+    )
+    logger.info("Profiled %s tables; %s issues detected", len(raw), len(issues))
+    return 0
+
+
+def cmd_clean(args: argparse.Namespace) -> int:
+    """Run the cleaning pipeline and write the cleaned snapshot plus reports."""
+    settings = load_settings()
+    logger, _ = configure_run_logging(settings.path("logs"), "clean")
+
+    result = run_cleaning(
+        raw_dir=Path(args.raw_dir) if args.raw_dir else None,
+        processed_dir=Path(args.processed_dir) if args.processed_dir else None,
+        reports_dir=Path(args.reports_dir) if args.reports_dir else None,
+        settings=settings,
+    )
+
+    run = RunManifest(command="clean")
+    run.parameters = {
+        "raw_dir": (Path(args.raw_dir) if args.raw_dir else settings.path("raw")).as_posix(),
+        "steps": len(result.records),
+        "ok": result.ok,
+    }
+    run.outputs = result.outputs
+    log_path = run.write(settings.path("logs"), "clean")
+
+    summary = result.summary()
+    summary["run_log"] = log_path.as_posix()
+    _print(summary)
+
+    if result.ok:
+        logger.info("Cleaning complete: %s rows", summary["orders"]["after"])
+        return 0
+    logger.error(
+        "Cleaning produced %s contract problem(s) and %s rule violation(s)",
+        sum(len(problems) for problems in result.contract_problems.values()),
+        sum(len(problems) for problems in result.rule_violations.values()),
+    )
+    return 1
+
+
 def cmd_docs(args: argparse.Namespace) -> int:
     """Regenerate the data dictionary from the schema contract."""
     settings = load_settings()
@@ -194,6 +305,16 @@ def build_parser() -> argparse.ArgumentParser:
 
     verify = subparsers.add_parser("verify", help="Verify the raw snapshot against its manifest")
     verify.set_defaults(func=cmd_verify)
+
+    profile = subparsers.add_parser("profile", help="Profile the raw snapshot and detect issues")
+    profile.add_argument("--raw-dir", default=None, help="Directory of the raw snapshot")
+    profile.set_defaults(func=cmd_profile)
+
+    clean = subparsers.add_parser("clean", help="Clean the raw snapshot and validate the result")
+    clean.add_argument("--raw-dir", default=None, help="Directory of the raw snapshot")
+    clean.add_argument("--processed-dir", default=None, help="Directory for the cleaned tables")
+    clean.add_argument("--reports-dir", default=None, help="Directory for generated reports")
+    clean.set_defaults(func=cmd_clean)
 
     docs = subparsers.add_parser("docs", help="Regenerate the data dictionary")
     docs.set_defaults(func=cmd_docs)
