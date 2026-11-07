@@ -1,0 +1,6 @@
+order_status,orders,share_pct
+Delivered,40304,90.93
+Cancelled by Customer,1870,4.22
+Rejected,1243,2.8
+No Rider Found,737,1.66
+Failed,169,0.38

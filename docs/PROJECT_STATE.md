@@ -4,9 +4,9 @@
 > transition. Later phases read this file instead of redesigning completed work.
 
 **Last updated:** 2026-11-07
-**Current phase:** 2 — complete
-**Engineering gates:** ruff · mypy (0 errors) · 101 tests at 95.83% (gate 90%) · CI on 3.11/3.12
-**Next phase:** 3 — Exploratory Data Analysis
+**Current phase:** 3 — complete
+**Engineering gates:** ruff · mypy (0 errors) · 126 tests at 96.59% (gate 90%) · CI on 3.11/3.12
+**Next phase:** 4 — Business insights and recommendations
 
 ---
 
@@ -16,7 +16,7 @@
 | --- | --- | --- |
 | 1 | Foundation, schema contract, dataset engineering | **complete** |
 | 2 | Profiling, cleaning pipeline, cleaning log, before/after QA | **complete — hardened and gated** |
-| 3 | EDA across six analytical dimensions | not started |
+| 3 | EDA across six analytical dimensions | **complete** |
 | 4 | Business insights and recommendations | not started |
 | 5 | Streamlit dashboard + engineering hardening | not started |
 | 6 | Testing, documentation, resume package | not started |
@@ -54,6 +54,18 @@
 | 7 | Profiling + cleaning notebooks | `notebooks/01_data_profiling.ipynb`, `02_data_cleaning.ipynb` | yes |
 | 8 | Cleaning methodology | `docs/CLEANING_METHODOLOGY.md` | yes |
 
+### Phase 3
+
+| # | Deliverable | Path | Verified |
+| --- | --- | --- | --- |
+| 1 | Analysis layer (11 modules) | `src/fooddelivery/analysis/` | yes — 25 tests |
+| 2 | EDA report | `reports/eda/eda_report.md` | yes — generated from computed tables |
+| 3 | Machine-readable metrics | `reports/eda/eda_metrics.json` | yes |
+| 4 | Analysis tables (16) | `reports/eda/tables/*.csv` | yes |
+| 5 | Figures (10) | `reports/figures/*.png` | yes — deterministic Agg output |
+| 6 | EDA methodology | `docs/EDA_METHODOLOGY.md` | yes |
+| 7 | EDA notebook | `notebooks/03_eda.ipynb` | yes — executes in CI |
+
 ## 3. Dataset and schema facts
 
 | Property | Value |
@@ -64,9 +76,9 @@
 | Period | 2024-01-01 → 2025-06-30 |
 | Tables | `orders` (fact) + `restaurants`, `zones`, `riders`, `customers`, `calendar` |
 | Columns | 40 in `orders`; 82 documented + 20 derived |
-| Delivered share | 90.93% of cleaned orders |
+| Delivered orders | 40,304 of 44,323 (90.93%) |
 | Median total time | 31.93 min |
-| Lateness | 31.37% of delivered orders exceed the promised ETA |
+| Lateness | 31.39% of delivered orders exceed the promised ETA (95% CI 30.9–31.8) |
 | Mean rating / coverage | 4.254 |
 | AOV | ₹476.70 (Phase 1 truth) |
 | Defect classes | 12 (10 recoverable, 2 preserve/quarantine) |
@@ -96,6 +108,11 @@
 | D19 | One shared `metrics` module | Profiling and validation must measure tie-out, orphans, duplicates and durations identically or the report and the gate drift apart | `metrics.py` |
 | D20 | The quarantine has its own schema contract | The quarantine file is a deliverable, not a by-product; it is validated like every other table | `config/schema.yaml`, `validation/schema.py` |
 | D21 | Raw input digests recorded per cleaning run | A cleaning report can be tied to the exact raw bytes that produced it | `cleaning/pipeline.py` |
+| D22 | One analysis frame, joined once | Every dimension must share grain, lateness definition and filters; five separate merges would drift | `analysis/prep.py` |
+| D23 | Delivered-only denominators for timing and satisfaction | A cancelled order has no arrival; counting it would fabricate a zero | `analysis/prep.py` |
+| D24 | 100-order volume guard on rankings | A three-order restaurant must not be able to top a lateness table | `analysis/prep.py` |
+| D25 | Wilson intervals and bootstrap instead of p-values | The snapshot is a census of a simulated population; intervals show precision without implying significance | `analysis/stats.py` |
+| D26 | Agg canvas, no pyplot | Headless, deterministic figures that render identically in CI and notebooks | `analysis/figures.py` |
 
 ## 5. Verification evidence
 
@@ -110,7 +127,10 @@
 | Cleaned snapshot | `python -m fooddelivery.cli clean` | pass — contract PASS, 4/4 rules PASS, exit 0 |
 | Recovery vs truth | `clean` → `recovery_headline` | 99.73% adjusted, 62.60% strict |
 | Lint | `ruff check src tests` | pass — no findings |
-| Static typing | `mypy` | pass — 0 errors across 34 modules |
+| EDA units | `pytest tests/test_analysis.py` | pass — 25 cases incl. empty-frame guards |
+| EDA output | `python -m fooddelivery.cli eda` | pass — 16 tables, 10 figures, report written |
+| EDA notebook | `pytest --nbmake notebooks/03_eda.ipynb --no-cov` | pass — 21 cells execute end to end |
+| Static typing | `mypy` | pass — 0 errors across 45 modules |
 | Full suite | `pytest` | pass — 101 tests, 95.83% line coverage (gate 90%) |
 | Notebook execution | `pytest --nbmake notebooks --no-cov` | pass — 2/2 execute end to end |
 | Parquet contract | `clean` → `data/processed/*.parquet` | pass — dtypes preserved (`Int64`, `boolean`, `datetime64[ns]`) |
@@ -131,32 +151,49 @@
    distances), so exact row-level equality with the truth cannot reach 100%.
 7. Blank ratings cannot be distinguished from non-response; they stay missing.
 
-## 7. Phase 3 objectives
+## 7. Phase 3 outcomes
 
-1. Load `data/processed/` through a typed reader and assert the contract on load.
-2. Analysis across six dimensions: performance (times, lateness), time (hour/day/
-   month/seasonality), restaurant, geography (zone/city), operations (cancellations,
-   staffing, weather/traffic) and satisfaction (ratings vs lateness).
-3. Every figure reproducible from a function in `src/fooddelivery/analysis/`, not a
-   notebook cell; figures written to `reports/figures/`.
-4. Quantify relationships with effect sizes and confidence intervals, not just charts.
-5. Run the real-data benchmark (Zomato 45,593-row dataset) through the same interface
-   to show the pipeline generalises.
-6. Produce `reports/eda/` summary plus `notebooks/03_eda.ipynb`.
+Delivered in `src/fooddelivery/analysis/` (11 modules), `reports/eda/`,
+`reports/figures/` and `notebooks/03_eda.ipynb`:
 
-**Entry conditions met:** cleaned snapshot validated, contract enforced, ground truth
-still available for recovery checks.
+| # | Objective | Result |
+| --- | --- | --- |
+| 1 | Load the processed snapshot through the typed reader | `prep.analysis_frame` joins all five dimensions and refuses a snapshot missing a derived column |
+| 2 | Six dimensions, functions not notebook cells | performance, temporal, restaurants, geography, operations, satisfaction — 16 tables |
+| 3 | Figures reproducible from functions | 10 Agg-rendered PNGs, fixed DPI, no embedded timestamp |
+| 4 | Effect sizes and intervals, not charts alone | Wilson intervals on shares; 1,000-draw bootstrap and Cohen's d on the rating gap |
+| 5 | A single generated report | `reports/eda/eda_report.md`, assembled from the same objects as the metrics JSON |
+| 6 | Notebook as orchestration only | `notebooks/03_eda.ipynb`, executed in CI by `pytest --nbmake` |
 
-## 8. How to resume
+Measured: 31.39% of 40,304 delivered orders missed the ETA (95% CI 30.9–31.8);
+kitchen 49.9% of mean total time versus last mile 36.4%; demand peaks at 20:00;
+on-time mean rating 4.37 versus 4.00 late (+0.38, d = 0.76, 95% CI 0.36–0.39);
+9.1% of orders never completed; slowest zone Andheri West (35.8% late).
+
+## 8. Phase 4 objectives
+
+1. Turn the measurements into 5–10 ranked, decision-relevant insights, each with its
+   evidence, affected population and operational recommendation.
+2. Quantify the cost of lateness (orders at risk, rating impact), not only its rate.
+3. Separate kitchen-side from last-mile drivers and size each contribution.
+4. Test the zone supply-gap hypothesis with the demand-weight and supply-index fields.
+5. Publish `reports/business_insights/` and `notebooks/04_insights.ipynb`.
+6. Keep every number traceable to `reports/eda/eda_metrics.json`.
+
+**Entry conditions met:** EDA metrics complete, figures reproducible, effect sizes and
+intervals published, notebook executed in CI.
+
+## 9. How to resume
 
 ```bash
 source .venv/Scripts/activate
 python -m fooddelivery.cli generate      # rebuild raw + truth if needed (deterministic)
-python -m fooddelivery.cli clean         # rebuild processed + reports
-python -m pytest                         # confirm the baseline is green (101 tests, 90% coverage gate)
+python -m fooddelivery.cli clean         # rebuild processed + Phase 2 reports
+python -m fooddelivery.cli eda           # rebuild EDA tables, figures and report
+python -m pytest                         # confirm the gate is green (126 tests, 90% coverage)
 ```
 
-Then start Phase 3 at objective 1. Do not re-derive the schema or regenerate the
-contract — `config/schema.yaml` is authoritative. Do not re-clean inside analysis
-code: `data/processed/` is the input, and `data/processed/orders_quarantined.csv`
-is the documented exclusion.
+Then start Phase 4 at objective 1. Do not re-derive the schema or regenerate the
+contract — `config/schema.yaml` is authoritative. Do not re-clean or re-profile inside
+analysis code: `data/processed/` and `reports/eda/eda_metrics.json` are the inputs, and
+`data/processed/orders_quarantined.csv` is the documented exclusion.

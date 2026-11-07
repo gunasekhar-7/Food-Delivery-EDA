@@ -3,8 +3,8 @@
 An end-to-end analytics platform that turns raw, messy food-delivery order data into a
 validated warehouse, evidence-based business insights and an interactive dashboard.
 
-**Status: Phase 2 of 6 complete** — project foundation, dataset engineering and a
-measured cleaning pipeline (raw → validated warehouse).
+**Status: Phase 3 of 6 complete** — project foundation, dataset engineering, a measured
+cleaning pipeline (raw → validated warehouse) and an evidence-based EDA.
 
 > ### Data disclosure
 > The dataset in this repository is **simulated**. It is produced by this project's own
@@ -90,9 +90,11 @@ src/fooddelivery/
   cleaning/    records identifiers dedupe timestamps money distance durations
                categories missing quarantine features dtypes pipeline
   profiling/   profile.py
-  analysis/ visualization/                                              (Phases 3–5)
+  analysis/    prep stats performance temporal restaurants geography
+               operations satisfaction figures eda                       (Phase 3)
+  visualization/                                                        (Phase 5)
 reports/       figures/ · quality/ · cleaning_log/ · business_insights/ · logs/
-tests/         generation · schema · defect recovery · cleaning · profiling · layout
+tests/         generation · schema · defect recovery · cleaning · profiling · analysis · layout
 ```
 
 ## Quickstart
@@ -115,7 +117,8 @@ python -m fooddelivery.cli verify       # re-hashes raw files, checks the column
 python -m fooddelivery.cli profile      # profiles the raw snapshot and detects issues
 python -m fooddelivery.cli clean        # cleans, validates and writes reports
 python -m fooddelivery.cli docs         # regenerates docs/DATA_DICTIONARY.md
-python -m pytest                        # 101 tests, 95.8% coverage gate
+python -m fooddelivery.cli eda          # writes reports/eda/ and reports/figures/
+python -m pytest                        # 126 tests, 96.6% coverage gate
 ```
 
 The build is deterministic: the same seed and configuration produce byte-identical CSVs.
@@ -167,6 +170,35 @@ strictly). Two source formats destroy information — timestamps without seconds
 distances rounded to whole kilometres — so those rows are flagged rather than
 guessed. See [`docs/CLEANING_METHODOLOGY.md`](docs/CLEANING_METHODOLOGY.md) §6.
 
+## Phase 3 deliverables
+
+| Deliverable | Location |
+| --- | --- |
+| EDA report (headlines, 16 tables, 10 figures) | `reports/eda/eda_report.md` |
+| Machine-readable metrics | `reports/eda/eda_metrics.json` |
+| Analysis tables | `reports/eda/tables/*.csv` |
+| Figures | `reports/figures/*.png` |
+| Reusable analysis layer (11 modules) | `src/fooddelivery/analysis/` |
+| EDA methodology | [`docs/EDA_METHODOLOGY.md`](docs/EDA_METHODOLOGY.md) |
+| EDA notebook | `notebooks/03_eda.ipynb` |
+
+### What the EDA found
+
+Measured from the committed seed (`42`), so these regenerate exactly:
+
+| Finding | Value |
+| --- | --- |
+| Delivered orders later than the quoted ETA | **31.4%** (12,650 of 40,304; 95% CI 30.9–31.8) |
+| Median overrun on a late order | 3.9 min (p90: 12.3 min) |
+| Share of mean delivery time spent in the kitchen | **49.9%** (last mile: 36.4%) |
+| Demand peak | 20:00, 4,200 orders (9.5% of the period) |
+| Mean rating, on time vs late | **4.37 vs 4.00** (+0.38; Cohen's d 0.76; 95% CI 0.36–0.39) |
+| Orders that never reached the customer | 9.1%, most often “no rider available in zone” |
+| Slowest zone / worst restaurant (≥100 orders) | Andheri West 35.8% late / Grand Dhaba 39.9% late |
+
+Every number is produced by `src/fooddelivery/analysis/`; the notebook only calls that
+layer, and the report is assembled from the same tables as the metrics JSON.
+
 ## Engineering quality gates
 
 A report only counts if a gate reproduces it. CI
@@ -177,7 +209,7 @@ and fails on any regression:
 | --- | --- | --- |
 | Lint | `ruff check src tests` | 0 findings |
 | Static typing | `mypy` | 0 errors across 34 modules |
-| Tests | `pytest` | 101 tests, **95.83%** line coverage, `fail_under = 90` |
+| Tests | `pytest` | 126 tests, **96.59%** line coverage, `fail_under = 90` |
 | Pipeline smoke | `generate → verify → profile → clean` | exit 0, contract 6/6 PASS, rules 4/4 PASS |
 | Notebooks | `pytest --nbmake notebooks` | 2/2 execute top to bottom |
 | Raw integrity | `fooddelivery verify` | SHA-256 and row count match for 6/6 tables |
@@ -221,8 +253,8 @@ an exact row count, so cleaning effectiveness is measurable rather than asserted
 | --- | --- | --- |
 | 1 | Foundation, schema contract, dataset engineering | **complete** |
 | 2 | Profiling, reusable cleaning pipeline, cleaning log, before/after QA | **complete** |
-| 3 | EDA across performance, time, restaurant, geography, operations, satisfaction | next |
-| 4 | 5–10 evidence-based insights and recommendations | planned |
+| 3 | EDA across performance, time, restaurant, geography, operations, satisfaction | **complete** |
+| 4 | 5–10 evidence-based insights and recommendations | next |
 | 5 | Streamlit dashboard + engineering hardening | planned |
 | 6 | Testing, documentation, resume package | planned |
 
@@ -239,6 +271,10 @@ an exact row count, so cleaning effectiveness is measurable rather than asserted
   orders), so order-count KPIs are 1.5% below the raw export.
 - Timestamp seconds and sub-kilometre distances are absent from two source formats;
   exact row-level equality with the ground truth therefore tops out below 100%.
+- EDA findings are associations inside the simulation: weather and traffic are sampled
+  conditions, not measured ones.
+- Lateness is measured against the generator's padded ETA (1.12×), so absolute late
+  rates reflect that modelling assumption.
 
 ## License
 

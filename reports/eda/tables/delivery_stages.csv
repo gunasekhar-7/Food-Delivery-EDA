@@ -1,0 +1,5 @@
+stage,column,orders,mean_min,median_min,p90_min,share_of_total_pct
+Preparation,preparation_time_min,40304,17.87,17.27,27.42,49.87
+Rider assignment,rider_assignment_wait_min,40304,3.29,2.42,7.03,9.17
+Pickup wait,pickup_wait_min,40304,1.63,1.6,3.02,4.56
+Last mile,last_mile_time_min,40304,13.04,8.2,32.69,36.39

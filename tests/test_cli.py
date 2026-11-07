@@ -67,6 +67,11 @@ def test_commands_run_end_to_end(project: Settings) -> None:
     assert cli.main(["docs"]) == 0
     assert (project.path("docs") / "DATA_DICTIONARY.md").is_file()
 
+    assert cli.main(["eda", "--min-orders", "1"]) == 0
+    assert (project.path("eda") / "eda_report.md").is_file()
+    assert (project.path("eda") / "tables" / "restaurants.csv").is_file()
+    assert (project.path("figures") / "demand_by_hour.png").is_file()
+
 
 def test_parquet_preserves_the_enforced_dtypes(project: Settings) -> None:
     cli.main(

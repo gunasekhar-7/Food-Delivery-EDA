@@ -1,0 +1,174 @@
+{
+  "dataset": {
+    "customers": 8629,
+    "delivered": 40304,
+    "delivered_pct": 90.93,
+    "orders": 44323,
+    "period_end": "2025-06-30",
+    "period_start": "2024-01-01",
+    "ranking_min_orders": 100,
+    "restaurants": 60,
+    "riders_assigned": 200,
+    "zones": 12
+  },
+  "generated_at": "2026-11-07T19:10:02Z",
+  "geography": {
+    "ranked": 12,
+    "slowest_zone": {
+      "late_pct": 35.79,
+      "zone_name": "Andheri West"
+    }
+  },
+  "input": {
+    "min_orders": 100,
+    "processed_dir": "C:/Projects/Food Delivery EDA/data/processed"
+  },
+  "operations": {
+    "non_delivered_pct": 9.07,
+    "outcomes": {
+      "Cancelled by Customer": 4.22,
+      "Delivered": 90.93,
+      "Failed": 0.38,
+      "No Rider Found": 1.66,
+      "Rejected": 2.8
+    },
+    "top_reason": "No rider available in zone",
+    "top_reason_share_pct": 18.34
+  },
+  "performance": {
+    "eta_bias": {
+      "mean_delta_min": -2.33,
+      "median_delta_min": -3.07,
+      "orders": 40304.0,
+      "p90_delta_min": 6.32,
+      "within_5_min_pct": 50.58
+    },
+    "lateness": {
+      "delivered_orders": 40304,
+      "late_orders": 12650,
+      "late_pct": 31.39,
+      "late_pct_ci_high": 31.84,
+      "late_pct_ci_low": 30.94,
+      "median_late_min": 3.93,
+      "p90_late_min": 12.35
+    },
+    "stages": [
+      {
+        "column": "preparation_time_min",
+        "mean_min": 17.87,
+        "median_min": 17.27,
+        "orders": 40304,
+        "p90_min": 27.42,
+        "share_of_total_pct": 49.87,
+        "stage": "Preparation"
+      },
+      {
+        "column": "rider_assignment_wait_min",
+        "mean_min": 3.29,
+        "median_min": 2.42,
+        "orders": 40304,
+        "p90_min": 7.03,
+        "share_of_total_pct": 9.17,
+        "stage": "Rider assignment"
+      },
+      {
+        "column": "pickup_wait_min",
+        "mean_min": 1.63,
+        "median_min": 1.6,
+        "orders": 40304,
+        "p90_min": 3.02,
+        "share_of_total_pct": 4.56,
+        "stage": "Pickup wait"
+      },
+      {
+        "column": "last_mile_time_min",
+        "mean_min": 13.04,
+        "median_min": 8.2,
+        "orders": 40304,
+        "p90_min": 32.69,
+        "share_of_total_pct": 36.39,
+        "stage": "Last mile"
+      }
+    ]
+  },
+  "restaurants": {
+    "ranked": 60,
+    "top_late": {
+      "late_pct": 39.86,
+      "restaurant_name": "Grand Dhaba"
+    }
+  },
+  "satisfaction": {
+    "bands": [
+      {
+        "band": "On time",
+        "low_rating_pct": 0.0,
+        "mean_rating": 4.37,
+        "median_late_min": 0.0,
+        "orders": 23330
+      },
+      {
+        "band": "1-10 min late",
+        "low_rating_pct": 0.0,
+        "mean_rating": 4.11,
+        "median_late_min": 3.12,
+        "orders": 9050
+      },
+      {
+        "band": "11-20 min late",
+        "low_rating_pct": 0.22,
+        "mean_rating": 3.49,
+        "median_late_min": 13.02,
+        "orders": 1339
+      },
+      {
+        "band": "21-30 min late",
+        "low_rating_pct": 11.74,
+        "mean_rating": 2.85,
+        "median_late_min": 23.22,
+        "orders": 230
+      },
+      {
+        "band": "30+ min late",
+        "low_rating_pct": 56.14,
+        "mean_rating": 2.16,
+        "median_late_min": 34.5,
+        "orders": 57
+      }
+    ],
+    "coverage": {
+      "coverage_pct": 84.37,
+      "delivered_orders": 40304.0,
+      "low_rating_pct": 0.18,
+      "mean_rating": 4.25,
+      "rated_orders": 34006.0,
+      "unrated_pct": 15.63
+    },
+    "effect": {
+      "cohens_d": 0.76,
+      "diff_ci_high": 0.39,
+      "diff_ci_low": 0.36,
+      "late_orders": 10676.0,
+      "mean_diff": 0.38,
+      "mean_late": 4.0,
+      "mean_on_time": 4.37,
+      "on_time_orders": 23330.0,
+      "rated_orders": 34006.0
+    }
+  },
+  "temporal": {
+    "growth": {
+      "first_month": "2024-01",
+      "last_month": "2025-06",
+      "late_pct_first": 30.78,
+      "late_pct_last": 34.24,
+      "months": 18,
+      "orders_change_pct": -7.07,
+      "orders_first": 2474,
+      "orders_last": 2299
+    },
+    "peak_hour": 20,
+    "peak_hour_orders": 4200,
+    "weekend_share_pct": 33.33
+  }
+}

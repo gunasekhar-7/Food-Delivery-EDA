@@ -12,6 +12,7 @@ paths:
   logs: reports/logs
   quality: reports/quality
   cleaning_log: reports/cleaning_log
+  eda: reports/eda
   insights: reports/business_insights
   docs: docs
 

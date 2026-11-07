@@ -1,0 +1,6 @@
+band,orders,mean_rating,low_rating_pct,median_late_min
+On time,23330,4.37,0.0,0.0
+1-10 min late,9050,4.11,0.0,3.12
+11-20 min late,1339,3.49,0.22,13.02
+21-30 min late,230,2.85,11.74,23.22
+30+ min late,57,2.16,56.14,34.5

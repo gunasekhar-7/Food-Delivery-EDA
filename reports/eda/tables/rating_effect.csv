@@ -1,0 +1,2 @@
+rated_orders,on_time_orders,late_orders,mean_on_time,mean_late,mean_diff,diff_ci_low,diff_ci_high,cohens_d
+34006.0,23330.0,10676.0,4.37,4.0,0.38,0.36,0.39,0.76

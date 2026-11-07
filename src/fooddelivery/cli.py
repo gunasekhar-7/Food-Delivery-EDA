@@ -7,6 +7,7 @@ verify      Check the raw snapshot against its manifest and structural contract.
 profile     Profile the raw snapshot and report every detected issue.
 clean       Run the cleaning pipeline, validate the result and write reports.
 docs        Regenerate the data dictionary from the schema contract.
+eda         Run the exploratory analysis and publish figures, tables and the report.
 """
 
 from __future__ import annotations
@@ -20,6 +21,8 @@ from typing import Any
 
 import pandas as pd
 
+from fooddelivery.analysis.eda import run_eda
+from fooddelivery.analysis.prep import MIN_ORDERS_FOR_RANKING
 from fooddelivery.cleaning.pipeline import run_cleaning
 from fooddelivery.config import load_settings
 from fooddelivery.docs_builder import render_data_dictionary
@@ -287,6 +290,35 @@ def cmd_docs(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_eda(args: argparse.Namespace) -> int:
+    """Run the Phase 3 exploratory analysis and publish its artefacts."""
+    settings = load_settings()
+    logger, _ = configure_run_logging(settings.path("logs"), "eda")
+    result = run_eda(
+        processed_dir=Path(args.processed_dir) if args.processed_dir else None,
+        figures_dir=Path(args.figures_dir) if args.figures_dir else None,
+        reports_dir=Path(args.reports_dir) if args.reports_dir else None,
+        settings=settings,
+        min_orders=args.min_orders,
+    )
+
+    run = RunManifest(command="eda")
+    run.parameters = {
+        "processed_dir": (
+            Path(args.processed_dir) if args.processed_dir else settings.path("processed")
+        ).as_posix(),
+        "min_orders": args.min_orders,
+    }
+    run.outputs = result.outputs
+    log_path = run.write(settings.path("logs"), "eda")
+
+    summary = result.summary()
+    summary["run_log"] = log_path.as_posix()
+    _print(summary)
+    logger.info("EDA complete: %s tables, %s figures", len(result.tables), len(result.figures))
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     """Build the argument parser."""
     parser = argparse.ArgumentParser(
@@ -318,6 +350,18 @@ def build_parser() -> argparse.ArgumentParser:
 
     docs = subparsers.add_parser("docs", help="Regenerate the data dictionary")
     docs.set_defaults(func=cmd_docs)
+
+    eda = subparsers.add_parser("eda", help="Run the exploratory analysis and publish figures")
+    eda.add_argument("--processed-dir", default=None, help="Directory of the cleaned snapshot")
+    eda.add_argument("--figures-dir", default=None, help="Directory for generated figures")
+    eda.add_argument("--reports-dir", default=None, help="Directory for the EDA report and tables")
+    eda.add_argument(
+        "--min-orders",
+        type=int,
+        default=MIN_ORDERS_FOR_RANKING,
+        help="Minimum placed orders for a restaurant or zone ranking",
+    )
+    eda.set_defaults(func=cmd_eda)
 
     return parser
 

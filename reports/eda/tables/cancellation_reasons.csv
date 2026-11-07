@@ -1,0 +1,11 @@
+reason,orders,share_pct
+No rider available in zone,737,18.34
+Found alternative,507,12.62
+Longer than expected wait,462,11.5
+Incorrect address,456,11.35
+Restaurant at capacity,449,11.17
+Changed mind,445,11.07
+Item out of stock,407,10.13
+Restaurant closed early,387,9.63
+Payment failure,90,2.24
+Address unreachable,79,1.97

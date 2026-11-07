@@ -310,3 +310,88 @@ def render_validation_report(
         "",
     ]
     return "\n".join(lines)
+
+
+def _eda_table(table: pd.DataFrame) -> list[str]:
+    """Render an analysis table, formatting floats and missing values."""
+
+    def cell(value: object) -> str:
+        if isinstance(value, float):
+            if pd.isna(value):
+                return "—"
+            return f"{value:,.0f}" if value.is_integer() else f"{value:,.2f}"
+        return _cell(value)
+
+    headers = [str(column).replace("_", " ").title() for column in table.columns]
+    rows = [[cell(value) for value in row] for row in table.itertuples(index=False, name=None)]
+    return _table(headers, rows)
+
+
+def render_eda_report(
+    sections: Sequence[Mapping[str, Any]],
+    headline: Sequence[str],
+    dataset: Mapping[str, Any],
+    generated_at: str = "",
+) -> str:
+    """Render the Phase 3 exploratory report from computed tables only."""
+    lines = [
+        "# Exploratory Data Analysis",
+        "",
+        f"**Generated:** {generated_at}  ",
+        "**Input:** `data/processed/` (the validated snapshot from Phase 2)",
+        "",
+        "## Dataset",
+        "",
+    ]
+    lines += _table(
+        ["Property", "Value"],
+        [[str(name).replace("_", " ").title(), value] for name, value in dataset.items()],
+    )
+    lines += ["", "## Headline findings", ""]
+    lines += [f"- {item}" for item in headline] if headline else ["No findings were computed."]
+
+    for section in sections:
+        lines += ["", f"## {section['title']}", ""]
+        for paragraph in section.get("body", []):
+            lines += [str(paragraph), ""]
+        for caption, table in section.get("tables", []):
+            lines += [f"**{caption}**", ""]
+            lines += _eda_table(table)
+            lines.append("")
+        for figure in section.get("figures", []):
+            lines += [f"![{section['title']}]({figure})", ""]
+
+    lines += [
+        "## Method and definitions",
+        "",
+        "- **Population.** Volume counts every placed order, including orders that were "
+        "cancelled after they consumed capacity. Timing and lateness metrics use delivered "
+        "orders only: a cancelled order has no arrival to be late for.",
+        "- **Lateness.** `total_time_min > promised_eta_min`, computed once by the cleaning "
+        "layer and reused here. `late_by_min` is the positive overrun; on-time orders are "
+        "zero, never negative.",
+        "- **AOV.** Mean `total_amount` over delivered orders, because non-delivered orders "
+        "are refunded off-platform and would understate the basket.",
+        "- **Uncertainty.** Shares carry Wilson score intervals; mean differences carry "
+        "percentile bootstrap intervals (1,000 draws, fixed seed). Cohen's d is the "
+        "pooled-variance standardised difference between the two groups.",
+        "- **Volume guard.** Restaurant and zone rankings include only units with at least "
+        "the configured minimum number of orders, so a three-order unit cannot top a "
+        "lateness table.",
+        "",
+        "## Limitations",
+        "",
+        "- The dataset is simulated. These are recoveries of a modelled process, not claims "
+        "about a real market.",
+        "- Lateness is measured against the quoted ETA, which the generator pads by design; "
+        "absolute late rates therefore reflect that modelling assumption.",
+        "- Ratings are non-response-prone: a material share of delivered orders is unrated, "
+        "and unrated orders need not be a random sample of experience.",
+        "- Weather and traffic are sampled conditions, not measured ones. Their effects are "
+        "associations inside the model, not causal estimates.",
+        "- Boundary months can be partial, so first-versus-last-month comparisons are "
+        "descriptive rather than growth rates.",
+        "- Rider supply is a static zone index, not a time-varying rider count.",
+        "",
+    ]
+    return "\n".join(lines).rstrip() + "\n"
