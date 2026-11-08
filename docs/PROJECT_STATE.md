@@ -99,7 +99,7 @@
 | 4 | Operations runbook | `docs/OPERATIONS.md` | yes — guarantees, drills, rollback, limits |
 | 5 | CLI integration | `src/fooddelivery/cli.py` | yes — `backfill`, `audit`, `clean --fail-at`, exit 3 |
 | 6 | Operations and documentation tests | `tests/test_operations.py`, `tests/test_documentation.py` | yes — 11 cases |
-| 7 | Full-scale backfill/rollback validation | `docs/OPERATIONAL_VALIDATION.md` | yes — 14/14 files byte-identical |
+| 7 | Full-scale backfill/rollback validation | `docs/OPERATIONAL_VALIDATION.md` | yes — 14/14 files byte-identical; forced report failure 15/15 restore |
 
 ## 3. Dataset and schema facts
 
@@ -190,10 +190,10 @@
 | Dashboard units | `pytest tests/test_dashboard.py` | pass — 13 cases incl. AppTest render |
 | Dashboard CLI | `pytest tests/test_cli.py -k dashboard` | pass — command and environment built |
 | Dashboard health | `streamlit run …` → `/_stcore/health` | pass — HTTP 200 `ok` on 127.0.0.1:8501 |
-| Failure drills | `pytest tests/test_operations.py` | pass — 7 cases: checkpoints, no partial publish, backfill swap/backup/failure |
+| Failure drills | `pytest tests/test_operations.py` | pass — 8 cases: checkpoints, no partial publish, backfill swap/backup/failure, post-swap report failure restorable |
 | Documentation audit | `python -m fooddelivery.cli audit` | pass — 5/5 checks, report written |
 | Backfill | `python -m fooddelivery.cli backfill --no-backup` | pass — staged rebuild, swap, no residual backup |
-| Full-scale drill | copy of `data/processed` → `backfill_processed` | pass — 44,323 orders, 14/14 files byte-identical, 13.007 s backfill, 0.001 s rollback |
+| Full-scale drill | copy of `data/processed` → `backfill_processed` | pass — 44,323 orders, 14/14 files byte-identical, 13.007 s backfill, 0.001 s rollback; forced report failure restored 15/15 files in 0.002 s |
 | Full suite | `pytest` | pass — 161 tests, 92.09% line coverage (gate 90%) |
 | Static typing | `mypy` | pass — 0 errors across 59 modules |
 | Notebook execution | `pytest --nbmake notebooks --no-cov` | pass — 4/4 execute end to end |
@@ -311,7 +311,9 @@ leaves the backup in place and a restore reproduces the prior snapshot byte-for-
 (`test_report_failure_after_swap_keeps_restorable_backup`); `audit` reports 5/5 and
 writes `docs/DOCUMENTATION_AUDIT.md`. A non-destructive full-scale drill then rebuilt the
 44,323-order snapshot byte-for-byte (14/14 files, 13.007 s), restored the backup exactly
-(0.001 s), and recovered a simulated failed swap; see
+(0.001 s), and recovered a simulated failed swap. A second full-scale run forced report
+publication to fail after the swap: no reports were published, the backup matched the
+prior 15-file snapshot, and the restore took 0.002 s with all digests matching; see
 [`OPERATIONAL_VALIDATION.md`](OPERATIONAL_VALIDATION.md).
 
 ## 11. How to resume

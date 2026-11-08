@@ -1,16 +1,16 @@
 # Operational Validation — Full-Scale Backfill and Rollback
 
-**Run:** 2026-11-08T17:11Z (one measured run)  
+**Runs:** 2026-11-08 (two measured runs: successful backfill, then forced post-swap report failure)  
 **Host:** Windows 10.0.26300, Python 3.11.7, local NTFS  
 **Snapshot:** `data/processed/` — 44,323 orders, 677 quarantined orders, 14 files  
 **Inputs:** `data/raw/` (45,900 raw rows) and `data/reference/`
 
 ## Why this drill exists
 
-The Phase 6 tests exercise failure injection, staged backfill and rollback against a
-2,500-order fixture. This drill asks the operational question at production scale: does
-the real snapshot rebuild exactly, does the retained backup restore exactly, and does a
-failed swap leave the live directory intact?
+The Phase 6 tests exercise failure injection, staged backfill, rollback and a forced
+post-swap report failure against a 2,500-order fixture. These drills ask the operational
+question at production scale: does the real snapshot rebuild exactly, does the retained
+backup restore exactly, and does a failed swap or report failure leave a usable rollback?
 
 It is non-destructive. The live `data/processed/` directory was copied to a temporary
 sibling; every swap and rollback happened on that copy. The workspace was removed at the
@@ -28,7 +28,10 @@ end.
    backup into place, then hash the restored directory.
 6. Simulate a failed swap by calling the real `_swap` with a missing staging directory;
    confirm the previous directory is restored and no backup copy is left behind.
-7. Remove the temporary workspace.
+7. Repeat on a fresh copy with a sentinel marker: patch `_publish_reports` to raise
+   immediately after the swap, verify the retained backup, restore it, and hash the
+   restored tree.
+8. Remove the temporary workspace.
 
 ## Measured results
 
@@ -53,22 +56,45 @@ end.
 | Failed swap restored the previous snapshot | **yes**, `FileNotFoundError`, no leftover backup |
 | `clean` contract and rules | PASS (the backfill completed and published) |
 
+### Forced post-swap report failure
+
+A second copy of the same snapshot, with a `sentinel.txt` marker added, forced
+`_publish_reports` to raise immediately after the swap. The marker makes the restore
+check stronger than a table-only comparison.
+
+| Check | Measurement |
+| --- | ---: |
+| Time to forced failure (rebuild + swap, no report copy) | **10.576 s** |
+| Rollback wall time (two renames) | **0.002 s** |
+| Original / backup files | 15 / 15 |
+| Error | `BackfillError`, naming the backup |
+| Reports published before failure | no |
+| Rebuilt live snapshot vs original | differs (expected) |
+| Backup vs original, 15 files | **15/15 SHA-256 match** |
+| Restored snapshot vs original, 15 files | **15/15 SHA-256 match** |
+| Restored sentinel / orders | exact marker / 44,323 rows |
+| Rebuilt live snapshot orders | 44,323 |
+
 ## Interpretation
 
 The staged rebuild reproduced the live snapshot **byte-for-byte**, not just row-for-row.
 That means the deterministic seed and the cleaning path remain stable after the operational
 changes, and the backup is a usable rollback artifact rather than a best-effort copy.
 
-The rollback itself is metadata work: two directory renames. The measured 1 ms is
-therefore a property of the filesystem, not of the cleaning pipeline. The 13.007 s backfill
-time includes reading raw data, cleaning, validation, the swap and report publication; it
-is a single laptop run, not a benchmark.
+The forced run reached the swap in 10.576 s, faster than the successful 13.007 s because it
+stopped before publishing any reports. Its error was a `BackfillError` naming the backup,
+no report file had been replaced, and the restored 15-file tree matched the prior snapshot
+exactly, including the sentinel.
+
+The rollback itself is metadata work: two directory renames. The measured 1 ms and 2 ms are
+therefore properties of the filesystem, not of the cleaning pipeline. The 13.007 s and
+10.576 s figures are single laptop runs, not benchmarks.
 
 ## What this does not prove
 
-- **Post-swap report-publication failure at full scale.** The fixture suite now forces
-  this branch and verifies the backup restores exactly, but this drill did not force it
-  on the 44,323-order snapshot.
+- **Partial report publication.** The forced failure is raised before `_publish_reports`
+  copies anything. A failure after some report files were already replaced is not
+  simulated at either scale.
 - **Concurrency.** Two `clean` or `backfill` runs against one directory are still
   unguarded; there is no cross-host or cross-process lock.
 - **Other filesystems and operating systems.** Timings and rename behaviour were measured
@@ -76,12 +102,14 @@ is a single laptop run, not a benchmark.
 - **Downstream refresh.** The drill rebuilt `data/processed/` and its cleaning reports; it
   did not rebuild EDA, insights or the dashboard against the copy.
 - **Real resource failures.** Disk-full, permission and network-share failures were not
-  simulated; the failed swap used a missing staging directory.
+  simulated; the failed swap used a missing staging directory and the report failure was
+  injected at the function boundary.
 - **Backup retention.** Backups are intentionally retained and are not pruned by this
   drill or by the CLI.
 
 ## Reproducing
 
-Use the procedure in [`OPERATIONS.md`](OPERATIONS.md) §3 and the checks above. The drill
-must always target a copy; never run a failed-swap or rollback exercise against the live
-snapshot.
+Use the procedure in [`OPERATIONS.md`](OPERATIONS.md) §3 and the checks above. The
+forced-failure run patches `_publish_reports` to raise immediately after the swap, then
+applies the same digest checks. The drill must always target a copy; never run a
+failed-swap or rollback exercise against the live snapshot.

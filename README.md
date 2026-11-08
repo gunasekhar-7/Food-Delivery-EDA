@@ -297,7 +297,8 @@ the suite fails if any tab stops executing.
   and internal links, then writes `docs/DOCUMENTATION_AUDIT.md`.
 - **Validated at full scale.** A non-destructive drill rebuilt the 44,323-order snapshot
   byte-for-byte in 13.007 s, restored the retained backup exactly in 0.001 s and
-  recovered a simulated failed swap. See
+  recovered a simulated failed swap. A forced post-swap report failure left the backup
+  intact and restored the prior 15-file snapshot in 0.002 s. See
   [`docs/OPERATIONAL_VALIDATION.md`](docs/OPERATIONAL_VALIDATION.md).
 
 Operational limits are explicit: there is no cross-host lock, report publication after

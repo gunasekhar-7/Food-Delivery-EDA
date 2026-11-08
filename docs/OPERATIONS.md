@@ -98,9 +98,11 @@ On 2026-11-08 a non-destructive drill copied the 44,323-order snapshot, rebuilt 
 `backfill_processed`, and compared SHA-256 digests for all 14 files. The rebuilt snapshot,
 the retained backup and the manual rollback were all byte-identical to the source. The
 backfill took 13.007 s, the rollback 0.001 s, and a simulated failed swap restored the
-previous directory in 0.002 s with no residual backup. See
-[`OPERATIONAL_VALIDATION.md`](OPERATIONAL_VALIDATION.md) for the method and the limits of
-that evidence.
+previous directory in 0.002 s with no residual backup. A second run forced report
+publication to fail after the swap: `BackfillError` named the backup, no reports were
+published, and the prior 15-file snapshot restored in 0.002 s with all digests matching.
+See [`OPERATIONAL_VALIDATION.md`](OPERATIONAL_VALIDATION.md) for the method and the limits
+of that evidence.
 
 ## 4. After a real interruption
 
