@@ -2,12 +2,15 @@
 
 from __future__ import annotations
 
+import hashlib
+import os
 from dataclasses import replace
 from pathlib import Path
 
 import pandas as pd
 import pytest
 
+from fooddelivery import backfill as backfill_module
 from fooddelivery.backfill import backfill_processed
 from fooddelivery.cleaning.pipeline import run_cleaning
 from fooddelivery.config import Settings, load_settings
@@ -21,6 +24,14 @@ def _settings(build: BuildResult) -> Settings:
         base,
         paths={**base.paths, "reference": build.reference_dir},
     )
+
+
+def _digests(root: Path) -> dict[str, str]:
+    return {
+        path.relative_to(root).as_posix(): hashlib.sha256(path.read_bytes()).hexdigest()
+        for path in sorted(root.rglob("*"))
+        if path.is_file()
+    }
 
 
 def test_failure_before_write_leaves_no_snapshot(
@@ -152,3 +163,50 @@ def test_backfill_failure_keeps_the_live_snapshot(
     assert (processed / "sentinel.txt").read_text(encoding="utf-8") == "live"
     assert not (processed / "orders.csv").exists()
     assert not list(tmp_path.glob(".processed.backfill-*"))
+
+
+def test_report_failure_after_swap_keeps_restorable_backup(
+    small_builds: list[BuildResult],
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    build = small_builds[0]
+    settings = _settings(build)
+    processed = tmp_path / "processed"
+    run_cleaning(
+        raw_dir=build.raw_dir,
+        processed_dir=processed,
+        reports_dir=tmp_path / "reports",
+        settings=settings,
+    )
+    (processed / "sentinel.txt").write_text("previous snapshot", encoding="utf-8")
+    original = _digests(processed)
+
+    def fail_publish(staging_reports: Path, reports_dir: Path) -> None:
+        raise OSError("forced report publication failure")
+
+    monkeypatch.setattr(backfill_module, "_publish_reports", fail_publish)
+
+    with pytest.raises(backfill_module.BackfillError) as error:
+        backfill_module.backfill_processed(
+            raw_dir=build.raw_dir,
+            processed_dir=processed,
+            reports_dir=tmp_path / "backfill_reports",
+            settings=settings,
+        )
+
+    backups = list(tmp_path.glob("processed.previous-*"))
+    assert len(backups) == 1
+    backup = backups[0]
+    assert str(backup) in str(error.value)
+    assert (processed / "orders.parquet").is_file()
+    assert not (processed / "sentinel.txt").exists()
+    assert _digests(backup) == original
+
+    failed = tmp_path / "processed.failed"
+    os.replace(processed, failed)
+    os.replace(backup, processed)
+
+    assert _digests(processed) == original
+    assert (processed / "sentinel.txt").read_text(encoding="utf-8") == "previous snapshot"
+    assert (failed / "orders.parquet").is_file()

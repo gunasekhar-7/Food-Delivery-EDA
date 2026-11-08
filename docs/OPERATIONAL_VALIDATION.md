@@ -66,9 +66,9 @@ is a single laptop run, not a benchmark.
 
 ## What this does not prove
 
-- **Post-swap report-publication failure.** The code path exists and names the backup for
-  rollback, but this drill did not force it at full scale. The fixture suite does not
-  exercise that specific branch either.
+- **Post-swap report-publication failure at full scale.** The fixture suite now forces
+  this branch and verifies the backup restores exactly, but this drill did not force it
+  on the 44,323-order snapshot.
 - **Concurrency.** Two `clean` or `backfill` runs against one directory are still
   unguarded; there is no cross-host or cross-process lock.
 - **Other filesystems and operating systems.** Timings and rename behaviour were measured

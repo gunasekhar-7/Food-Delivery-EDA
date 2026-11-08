@@ -5,7 +5,7 @@
 
 **Last updated:** 2026-11-08
 **Current phase:** 6 — complete
-**Engineering gates:** ruff · mypy (0 errors, 59 modules) · 160 tests at 92.04% (gate 90%) · CI on 3.11/3.12
+**Engineering gates:** ruff · mypy (0 errors, 59 modules) · 161 tests at 92.09% (gate 90%) · CI on 3.11/3.12
 **Next phase:** none — the project is complete; operate from the runbook and resume package
 
 ---
@@ -93,12 +93,12 @@
 
 | # | Deliverable | Path | Verified |
 | --- | --- | --- | --- |
-| 1 | Failure-injection checkpoints | `src/fooddelivery/faults.py`, `cleaning/pipeline.py` | yes — 5 checkpoints, 4 drill tests |
+| 1 | Failure-injection checkpoints | `src/fooddelivery/faults.py`, `cleaning/pipeline.py` | yes — 5 checkpoints; 8 operations tests |
 | 2 | Staged backfill + atomic swap + backup | `src/fooddelivery/backfill.py` | yes — swap, backup, discard and failure drills |
 | 3 | Documentation audit + report | `src/fooddelivery/audit.py`, `docs/DOCUMENTATION_AUDIT.md` | yes — 5/5 structural checks |
 | 4 | Operations runbook | `docs/OPERATIONS.md` | yes — guarantees, drills, rollback, limits |
 | 5 | CLI integration | `src/fooddelivery/cli.py` | yes — `backfill`, `audit`, `clean --fail-at`, exit 3 |
-| 6 | Operations and documentation tests | `tests/test_operations.py`, `tests/test_documentation.py` | yes — 10 cases |
+| 6 | Operations and documentation tests | `tests/test_operations.py`, `tests/test_documentation.py` | yes — 11 cases |
 | 7 | Full-scale backfill/rollback validation | `docs/OPERATIONAL_VALIDATION.md` | yes — 14/14 files byte-identical |
 
 ## 3. Dataset and schema facts
@@ -194,7 +194,7 @@
 | Documentation audit | `python -m fooddelivery.cli audit` | pass — 5/5 checks, report written |
 | Backfill | `python -m fooddelivery.cli backfill --no-backup` | pass — staged rebuild, swap, no residual backup |
 | Full-scale drill | copy of `data/processed` → `backfill_processed` | pass — 44,323 orders, 14/14 files byte-identical, 13.007 s backfill, 0.001 s rollback |
-| Full suite | `pytest` | pass — 160 tests, 92.04% line coverage (gate 90%) |
+| Full suite | `pytest` | pass — 161 tests, 92.09% line coverage (gate 90%) |
 | Static typing | `mypy` | pass — 0 errors across 59 modules |
 | Notebook execution | `pytest --nbmake notebooks --no-cov` | pass — 4/4 execute end to end |
 | Parquet contract | `clean` → `data/processed/*.parquet` | pass — dtypes preserved (`Int64`, `boolean`, `datetime64[ns]`) |
@@ -298,16 +298,18 @@ Delivered in `src/fooddelivery/{faults,backfill,audit}.py`, `docs/OPERATIONS.md`
 | --- | --- | --- |
 | 1 | Failure injection through the real pipeline | 5 checkpoints, opt-in via `--fail-at` or `FOODDELIVERY_FAIL_AT`, exit 3 |
 | 2 | A backfill story with rollback | staging build + validation + atomic directory swap; previous snapshot retained by default |
-| 3 | Prove the guarantees | 7 drills: no snapshot before write, whole files after the first table, live data preserved on failure, backup kept/discarded |
+| 3 | Prove the guarantees | 8 drills: no snapshot before write, whole files after the first table, live data preserved on failure, backup kept/discarded, post-swap report failure restorable |
 | 4 | Audit every document against the code | 5/5 checks: required docs, README commands (AST), current status, stale markers, links |
 | 5 | Package the resume artefacts | README phase tables, architecture, measured results, runbook and reproducible commands |
-| 6 | Final gate | 160 tests at 92.04%, ruff 0, mypy 0 across 59 modules, notebooks 4/4, dashboard AppTest |
+| 6 | Final gate | 161 tests at 92.09%, ruff 0, mypy 0 across 59 modules, notebooks 4/4, dashboard AppTest |
 
 Operational evidence: `clean --fail-at before_write` exits 3 and leaves no snapshot;
 `after_first_table` leaves a readable orders CSV + Parquet, no `.tmp` files and no later
 tables; `backfill` preserves a sentinel in the retained backup and republishes reports;
-a failed backfill leaves the live sentinel untouched; `audit` reports 5/5 and writes
-`docs/DOCUMENTATION_AUDIT.md`. A non-destructive full-scale drill then rebuilt the
+a failed backfill leaves the live sentinel untouched; a forced post-swap report failure
+leaves the backup in place and a restore reproduces the prior snapshot byte-for-byte
+(`test_report_failure_after_swap_keeps_restorable_backup`); `audit` reports 5/5 and
+writes `docs/DOCUMENTATION_AUDIT.md`. A non-destructive full-scale drill then rebuilt the
 44,323-order snapshot byte-for-byte (14/14 files, 13.007 s), restored the backup exactly
 (0.001 s), and recovered a simulated failed swap; see
 [`OPERATIONAL_VALIDATION.md`](OPERATIONAL_VALIDATION.md).
@@ -322,7 +324,7 @@ python -m fooddelivery.cli eda           # rebuild EDA tables, figures and repor
 python -m fooddelivery.cli insights      # rebuild the ranked catalogue (reconciles with EDA)
 python -m fooddelivery.cli backfill      # staged rebuild + swap; keep the previous snapshot
 python -m fooddelivery.cli audit         # structural documentation audit (5 checks)
-python -m pytest                         # confirm the gate is green (160 tests, 90% coverage)
+python -m pytest                         # confirm the gate is green (161 tests, 90% coverage)
 python -m fooddelivery.cli dashboard     # serve on http://localhost:8501
 ```
 

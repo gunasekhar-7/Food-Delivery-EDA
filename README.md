@@ -128,7 +128,7 @@ python -m fooddelivery.cli insights     # writes reports/business_insights/
 python -m fooddelivery.cli backfill     # staged rebuild, atomic swap, rollback backup
 python -m fooddelivery.cli audit        # structural documentation audit
 python -m fooddelivery.cli dashboard    # serves the dashboard on http://localhost:8501
-python -m pytest                        # 160 tests, 92.0% coverage gate
+python -m pytest                        # 161 tests, 92.1% coverage gate
 ```
 
 The build is deterministic: the same seed and configuration produce byte-identical CSVs.
@@ -276,7 +276,7 @@ the suite fails if any tab stops executing.
 | Documentation audit + generated report | `src/fooddelivery/audit.py`, [`docs/DOCUMENTATION_AUDIT.md`](docs/DOCUMENTATION_AUDIT.md) |
 | Operations runbook | [`docs/OPERATIONS.md`](docs/OPERATIONS.md) |
 | Full-scale backfill and rollback validation | [`docs/OPERATIONAL_VALIDATION.md`](docs/OPERATIONAL_VALIDATION.md) |
-| Drill and backfill tests (7) | `tests/test_operations.py` |
+| Drill and backfill tests (8) | `tests/test_operations.py` |
 | Audit tests (3) | `tests/test_documentation.py` |
 
 ### What hardening guarantees
@@ -313,9 +313,9 @@ and fails on any regression:
 | --- | --- | --- |
 | Lint | `ruff check src tests` | 0 findings |
 | Static typing | `mypy` | 0 errors across 59 modules |
-| Tests | `pytest` | 160 tests, **92.04%** line coverage, `fail_under = 90` |
+| Tests | `pytest` | 161 tests, **92.09%** line coverage, `fail_under = 90` |
 | Dashboard | `pytest tests/test_dashboard.py` | 13 cases incl. an AppTest render of the real app |
-| Operations | `pytest tests/test_operations.py tests/test_documentation.py` | 10 cases: failure drills, backfill, docs audit |
+| Operations | `pytest tests/test_operations.py tests/test_documentation.py` | 11 cases: failure drills, post-swap report failure, backfill, docs audit |
 | Pipeline smoke | `generate → verify → profile → clean → eda → insights → backfill → audit` | exit 0, contract 6/6 PASS, rules 4/4 PASS, reconciliation 6/6, audit 5/5 |
 | Notebooks | `pytest --nbmake notebooks` | 4/4 execute top to bottom |
 | Raw integrity | `fooddelivery verify` | SHA-256 and row count match for 6/6 tables |
