@@ -3,9 +3,10 @@
 An end-to-end analytics platform that turns raw, messy food-delivery order data into a
 validated warehouse, evidence-based business insights and an interactive dashboard.
 
-**Status: Phase 5 of 6 complete** — project foundation, dataset engineering, a measured
+**Status: Phase 6 of 6 complete** — project foundation, dataset engineering, a measured
 cleaning pipeline (raw → validated warehouse), an evidence-based EDA, a ranked insight
-catalogue that reconciles with it, and a Streamlit dashboard over the same snapshot.
+catalogue that reconciles with it, a Streamlit dashboard over the same snapshot, and
+hardened operations: staged backfills, failure-injection drills and a documentation audit.
 
 > ### Data disclosure
 > The dataset in this repository is **simulated**. It is produced by this project's own
@@ -83,10 +84,11 @@ the generated data dictionary and the tests, so documentation cannot drift from 
 ```
 config/        settings.yaml · schema.yaml · generation.yaml
 data/          raw/ · reference/ · staging/ · processed/ · sample/   (only sample/ is committed)
-docs/          requirements · model · dictionary · generation · cleaning · eda · insights · dashboard · state · adr/
+docs/          requirements · model · dictionary · generation · cleaning · eda · insights · dashboard · operations · state · adr/
 notebooks/     01_data_profiling · 02_data_cleaning · 03_eda · 04_insights   (Phases 2–4)
 src/fooddelivery/
   config.py logging_config.py io_utils.py docs_builder.py reporting.py cli.py
+  faults.py backfill.py audit.py
   generation/  dimensions.py model.py issues.py build.py
   validation/  schema.py rules.py
   ingestion/   loaders.py
@@ -98,7 +100,7 @@ src/fooddelivery/
   insights/    models costing catalog reporting pipeline                 (Phase 4)
   visualization/ app data charts launch                                  (Phase 5)
 reports/       figures/ · quality/ · cleaning_log/ · business_insights/ · logs/
-tests/         generation · schema · defect recovery · cleaning · profiling · analysis · layout
+tests/         generation · schema · defect recovery · cleaning · profiling · analysis · dashboard · operations · layout
 ```
 
 ## Quickstart
@@ -123,8 +125,10 @@ python -m fooddelivery.cli clean        # cleans, validates and writes reports
 python -m fooddelivery.cli docs         # regenerates docs/DATA_DICTIONARY.md
 python -m fooddelivery.cli eda          # writes reports/eda/ and reports/figures/
 python -m fooddelivery.cli insights     # writes reports/business_insights/
+python -m fooddelivery.cli backfill     # staged rebuild, atomic swap, rollback backup
+python -m fooddelivery.cli audit        # structural documentation audit
 python -m fooddelivery.cli dashboard    # serves the dashboard on http://localhost:8501
-python -m pytest                        # 149 tests, 91.9% coverage gate
+python -m pytest                        # 160 tests, 92.0% coverage gate
 ```
 
 The build is deterministic: the same seed and configuration produce byte-identical CSVs.
@@ -263,6 +267,37 @@ bound, not a loss forecast. Refunds, churn, LTV and rider cost are explicitly ou
 The app is verified by a Streamlit `AppTest` render against temporary fixture data, so
 the suite fails if any tab stops executing.
 
+## Phase 6 deliverables
+
+| Deliverable | Location |
+| --- | --- |
+| Failure-injection layer (5 checkpoints) | `src/fooddelivery/faults.py` |
+| Staged backfill with atomic swap and rollback backup | `src/fooddelivery/backfill.py` |
+| Documentation audit + generated report | `src/fooddelivery/audit.py`, [`docs/DOCUMENTATION_AUDIT.md`](docs/DOCUMENTATION_AUDIT.md) |
+| Operations runbook | [`docs/OPERATIONS.md`](docs/OPERATIONS.md) |
+| Drill and backfill tests (7) | `tests/test_operations.py` |
+| Audit tests (3) | `tests/test_documentation.py` |
+
+### What hardening guarantees
+
+- **Deliberate failures only.** `clean --fail-at <checkpoint>` or
+  `FOODDELIVERY_FAIL_AT` injects one of five checkpoints; the CLI exits 3 and a real
+  contract or rule failure still exits 2. Nothing is mocked.
+- **No half-published snapshot.** A normal `clean` validates before writing and replaces
+  each table atomically, but an interruption between tables can still mix old and new
+  files. `backfill` builds in a hidden sibling directory, validates it, then swaps the
+  directory as a unit and retains the previous snapshot for rollback.
+- **Live data is never the drill target.** A failure before `before_write` leaves the
+  live snapshot untouched; a failed swap restores the previous directory, and a
+  post-swap report failure names the backup to roll back from. The runbook in
+  [`docs/OPERATIONS.md`](docs/OPERATIONS.md) covers rollback and recovery.
+- **Documentation is checked, not trusted.** `audit` verifies required documents, README
+  commands against the real parser, the current phase status, stale phase/metric markers
+  and internal links, then writes `docs/DOCUMENTATION_AUDIT.md`.
+
+Operational limits are explicit: there is no cross-host lock, report publication after
+the swap is per-file, and backups are not pruned automatically.
+
 ## Engineering quality gates
 
 A report only counts if a gate reproduces it. CI
@@ -272,10 +307,11 @@ and fails on any regression:
 | Gate | Command | Threshold (measured) |
 | --- | --- | --- |
 | Lint | `ruff check src tests` | 0 findings |
-| Static typing | `mypy` | 0 errors across 56 modules |
-| Tests | `pytest` | 149 tests, **91.94%** line coverage, `fail_under = 90` |
+| Static typing | `mypy` | 0 errors across 59 modules |
+| Tests | `pytest` | 160 tests, **92.04%** line coverage, `fail_under = 90` |
 | Dashboard | `pytest tests/test_dashboard.py` | 13 cases incl. an AppTest render of the real app |
-| Pipeline smoke | `generate → verify → profile → clean → eda → insights` | exit 0, contract 6/6 PASS, rules 4/4 PASS, reconciliation 6/6 |
+| Operations | `pytest tests/test_operations.py tests/test_documentation.py` | 10 cases: failure drills, backfill, docs audit |
+| Pipeline smoke | `generate → verify → profile → clean → eda → insights → backfill → audit` | exit 0, contract 6/6 PASS, rules 4/4 PASS, reconciliation 6/6, audit 5/5 |
 | Notebooks | `pytest --nbmake notebooks` | 4/4 execute top to bottom |
 | Raw integrity | `fooddelivery verify` | SHA-256 and row count match for 6/6 tables |
 
@@ -321,9 +357,9 @@ an exact row count, so cleaning effectiveness is measurable rather than asserted
 | 3 | EDA across performance, time, restaurant, geography, operations, satisfaction | **complete** |
 | 4 | 5–10 evidence-based insights and recommendations | **complete** |
 | 5 | Streamlit dashboard over the snapshot and published artefacts | **complete** |
-| 6 | Engineering hardening, documentation, resume package | next |
+| 6 | Operational hardening, documentation audit, resume package | **complete** |
 
-## Limitations (Phases 1–5)
+## Limitations (Phases 1–6)
 
 - The dataset is simulated; absolute levels are assumptions, not measurements.
 - Timestamps are naive local time (IST). Timezone handling is out of scope and documented.
@@ -348,6 +384,11 @@ an exact row count, so cleaning effectiveness is measurable rather than asserted
   source and no refresh beyond the files on disk.
 - Dashboard filters produce descriptive subsets; they do not re-estimate effects or
   replace the insight reconciliation.
+- A plain `clean` interrupted between table writes can leave a mixed snapshot; production
+  rebuilds must use `backfill`, which builds and validates in staging before swapping.
+- There is no cross-host lock: two `clean` or `backfill` runs against one directory race.
+- Failure injection covers the cleaning pipeline only; EDA and insights fail closed by
+  validation instead. Report publication after a backfill swap is per-file, not atomic.
 
 ## License
 

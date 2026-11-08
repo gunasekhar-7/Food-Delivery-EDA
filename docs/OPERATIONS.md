@@ -1,0 +1,122 @@
+# Operations Runbook
+
+The pipeline is designed so an interruption cannot silently corrupt the published
+snapshot. This runbook covers the guarantees, the deliberate failure drills and the
+recovery procedure.
+
+## 1. Write guarantees
+
+| Layer | Guarantee |
+| --- | --- |
+| Each table file | Written to a sibling temporary file and `os.replace`d, so a reader never sees a half-written CSV or Parquet |
+| A full cleaning run | Validates the contract and rules **before** writing anything |
+| Reports | Written only after the snapshot, but each report file is not part of the snapshot contract |
+| Backfill | Builds a complete replacement in staging, validates it, then swaps directories as a unit |
+
+A failure between the first and last table of a normal `clean` can leave a **mixed**
+snapshot: the orders file from the new run and dimensions from the old one. That is
+the reason `backfill` exists. Use it for production-like rebuilds; use `clean` for
+day-to-day development.
+
+## 2. Failure injection
+
+Failures are explicit. Nothing is injected unless a checkpoint is requested, either
+with `--fail-at` or `FOODDELIVERY_FAIL_AT`.
+
+```bash
+python -m fooddelivery.cli clean --fail-at before_write
+```
+
+| Checkpoint | State when it raises | Safe on live data? |
+| --- | --- | --- |
+| `after_load` | Raw tables read, nothing written | yes |
+| `after_clean` | Cleaned and validated in memory, nothing written | yes |
+| `before_write` | Publish loop has not started | yes |
+| `after_first_table` | Orders CSV + Parquet written; snapshot is mixed | **no — scratch directory only** |
+| `after_tables` | All tables and quarantine written; reports are not | **no — use backfill** |
+
+`clean` exits with status **3** for an injected failure and keeps the stack trace out of
+the console. A drill is not a data-quality failure: the contract was already validated.
+
+### Drill procedure
+
+```bash
+# Safe drill against a scratch directory; the real snapshot is untouched.
+python -m fooddelivery.cli clean \
+  --processed-dir data/scratch/processed \
+  --reports-dir data/scratch/reports \
+  --fail-at before_write
+```
+
+Then confirm the scratch directory has no tables and re-run without `--fail-at`.
+
+## 3. Backfill runbook
+
+Preconditions: `data/raw/` and `data/reference/` are present and verified.
+
+```bash
+# 1. Optional: verify the raw inputs first.
+python -m fooddelivery.cli verify
+
+# 2. Rebuild into staging, validate, swap, keep the old directory as a backup.
+python -m fooddelivery.cli backfill
+
+# 3. Rebuild dependent artefacts against the new snapshot.
+python -m fooddelivery.cli eda
+python -m fooddelivery.cli insights
+python -m fooddelivery.cli audit
+```
+
+What happens:
+
+1. Cleaning runs into a hidden staging directory next to `data/processed/`.
+2. The staged snapshot must pass the contract and all domain rules.
+3. The live directory is renamed to `data/processed.previous-<timestamp>`.
+4. The staged directory is renamed to `data/processed`.
+5. Cleaning reports are copied into `reports/` only after the swap.
+
+If step 1–2 fails, the live snapshot is untouched. If the swap fails, the previous
+directory is restored. If report publication fails after the swap, the error names the
+backup directory to roll back from.
+
+### Rollback
+
+```bash
+mv data/processed data/processed.failed
+mv data/processed.previous-<timestamp> data/processed
+python -m fooddelivery.cli eda
+python -m fooddelivery.cli insights
+```
+
+Backups are kept by default. `backfill --no-backup` deletes the previous directory after
+a successful swap, so there is no rollback copy; use it when disk retention matters more
+than rollback.
+
+## 4. After a real interruption
+
+1. Check the last run manifest in `reports/logs/` and the matching `pipeline_*.log`.
+2. Do not trust `data/processed/` if the log shows a failure between table writes;
+   run `backfill`.
+3. Re-run `eda` and `insights`; the insight stage refuses to publish if its metrics
+   disagree with the EDA snapshot.
+4. Restart the dashboard after a snapshot swap; its cache holds the previous load.
+
+## 5. Documentation audit
+
+```bash
+python -m fooddelivery.cli audit
+```
+
+The audit writes `docs/DOCUMENTATION_AUDIT.md` and exits non-zero if a required
+document, a README CLI command, a status claim, a stale phase/metric marker or an
+internal link is wrong. It checks structure, not the numeric results: those are owned
+by the stage that produces them.
+
+## 6. What is not covered
+
+- There is no cross-host lock; two `clean` or `backfill` runs against the same
+  directory can race.
+- Report publication after the swap is per-file, not a single atomic directory swap.
+- Backups are not pruned automatically.
+- Failure injection covers the cleaning pipeline only; EDA and insight stages fail
+  closed by validation rather than by injected checkpoints.

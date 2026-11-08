@@ -48,6 +48,7 @@ from fooddelivery.config import (
     load_schema,
     load_settings,
 )
+from fooddelivery.faults import FailureInjection
 from fooddelivery.ingestion.loaders import read_raw_tables
 from fooddelivery.io_utils import (
     format_datetime,
@@ -385,9 +386,12 @@ def run_cleaning(
     reports_dir: Path | None = None,
     settings: Settings | None = None,
     write_outputs: bool = True,
+    fail_at: str | None = None,
 ) -> CleaningResult:
     """Clean the raw snapshot, validate it and write the Phase 2 artefacts."""
     settings = settings or load_settings()
+    injection = FailureInjection(fail_at)
+    injection.validate()
     cleaning_config = load_cleaning_config()
     contract = load_schema()
 
@@ -396,6 +400,7 @@ def run_cleaning(
     reports_base = Path(reports_dir) if reports_dir is not None else settings.path("reports")
 
     raw = read_raw_tables(settings, raw_base)
+    injection.check("after_load")
     inputs = {
         table: sha256_file(raw_base / settings.files[table])
         for table in TABLE_ORDER
@@ -405,6 +410,7 @@ def run_cleaning(
     before_score = scorecard(before)
 
     tables, quarantined, records = clean_tables(raw, cleaning_config, contract)
+    injection.check("after_clean")
 
     after = quality_metrics(tables)
     after_score = scorecard(after)
@@ -441,13 +447,16 @@ def run_cleaning(
     if not write_outputs:
         return result
 
+    injection.check("before_write")
     outputs: dict[str, Any] = {}
-    for table in TABLE_ORDER:
+    for index, table in enumerate(TABLE_ORDER):
         path = processed_base / settings.files[table]
         outputs[table] = write_csv(_serialise(tables[table], table), path)["path"]
         outputs[f"{table}_parquet"] = write_parquet(
             tables[table], processed_base / f"{table}.parquet"
         )["path"]
+        if index == 0:
+            injection.check("after_first_table")
 
     quarantine_path = processed_base / "orders_quarantined.csv"
     outputs["orders_quarantined"] = write_csv(
@@ -456,6 +465,7 @@ def run_cleaning(
     outputs["orders_quarantined_parquet"] = write_parquet(
         quarantined, processed_base / "orders_quarantined.parquet"
     )["path"]
+    injection.check("after_tables")
 
     cleaning_dir = reports_base / "cleaning_log"
     cleaning_dir.mkdir(parents=True, exist_ok=True)

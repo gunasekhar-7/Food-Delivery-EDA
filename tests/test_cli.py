@@ -77,6 +77,31 @@ def test_commands_run_end_to_end(project: Settings) -> None:
     assert (project.path("insights") / "insights.csv").is_file()
     assert (project.path("insights") / "insights.json").is_file()
 
+    assert cli.main(["backfill", "--no-backup"]) == 0
+    assert (project.path("processed") / "orders.parquet").is_file()
+    assert not list(project.path("processed").parent.glob("processed.previous-*"))
+
+    assert cli.main(["audit"]) == 0
+    assert (project.path("docs") / "DOCUMENTATION_AUDIT.md").is_file()
+
+
+def test_clean_failure_injection_returns_a_drill_status(project: Settings) -> None:
+    cli.main(
+        [
+            "generate",
+            "--orders",
+            "300",
+            "--no-sample",
+            "--raw-dir",
+            str(project.path("raw")),
+            "--reference-dir",
+            str(project.path("reference")),
+        ]
+    )
+
+    assert cli.main(["clean", "--fail-at", "before_write"]) == 3
+    assert not (project.path("processed") / "orders.csv").exists()
+
 
 def test_dashboard_command_launches_streamlit(project: Settings, monkeypatch: pytest.MonkeyPatch) -> None:
     captured: dict[str, object] = {}

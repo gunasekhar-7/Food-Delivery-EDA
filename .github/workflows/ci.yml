@@ -52,6 +52,8 @@ jobs:
           python -m fooddelivery.cli profile
           python -m fooddelivery.cli eda
           python -m fooddelivery.cli insights
+          python -m fooddelivery.cli backfill --no-backup
+          python -m fooddelivery.cli audit
 
       - name: Execute notebooks
         # --no-cov: notebooks are an execution check, not the coverage gate.

@@ -10,6 +10,8 @@ docs        Regenerate the data dictionary from the schema contract.
 eda         Run the exploratory analysis and publish figures, tables and the report.
 insights    Turn the EDA into ranked, evidence-backed business insights.
 dashboard   Launch the Streamlit dashboard over the processed snapshot.
+backfill    Rebuild the processed snapshot in staging and swap it into place.
+audit       Verify the structural claims in the documentation.
 """
 
 from __future__ import annotations
@@ -27,9 +29,12 @@ import pandas as pd
 
 from fooddelivery.analysis.eda import run_eda
 from fooddelivery.analysis.prep import MIN_ORDERS_FOR_RANKING
+from fooddelivery.audit import audit_documentation, render_documentation_audit
+from fooddelivery.backfill import backfill_processed
 from fooddelivery.cleaning.pipeline import run_cleaning
 from fooddelivery.config import load_settings
 from fooddelivery.docs_builder import render_data_dictionary
+from fooddelivery.faults import CHECKPOINTS, FailureInjection, InjectedFailure
 from fooddelivery.generation.build import build_dataset
 from fooddelivery.ingestion.loaders import read_raw_tables
 from fooddelivery.insights.pipeline import run_insights
@@ -248,11 +253,13 @@ def cmd_clean(args: argparse.Namespace) -> int:
     settings = load_settings()
     logger, _ = configure_run_logging(settings.path("logs"), "clean")
 
+    fail_at = args.fail_at or FailureInjection.from_environment().checkpoint
     result = run_cleaning(
         raw_dir=Path(args.raw_dir) if args.raw_dir else None,
         processed_dir=Path(args.processed_dir) if args.processed_dir else None,
         reports_dir=Path(args.reports_dir) if args.reports_dir else None,
         settings=settings,
+        fail_at=fail_at,
     )
 
     run = RunManifest(command="clean")
@@ -260,6 +267,7 @@ def cmd_clean(args: argparse.Namespace) -> int:
         "raw_dir": (Path(args.raw_dir) if args.raw_dir else settings.path("raw")).as_posix(),
         "steps": len(result.records),
         "ok": result.ok,
+        "fail_at": fail_at,
     }
     run.outputs = result.outputs
     log_path = run.write(settings.path("logs"), "clean")
@@ -362,6 +370,70 @@ def cmd_insights(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_backfill(args: argparse.Namespace) -> int:
+    """Rebuild the snapshot in staging, validate it and swap it into place."""
+    settings = load_settings()
+    logger, _ = configure_run_logging(settings.path("logs"), "backfill")
+    fail_at = args.fail_at or FailureInjection.from_environment().checkpoint
+    result = backfill_processed(
+        raw_dir=Path(args.raw_dir) if args.raw_dir else None,
+        processed_dir=Path(args.processed_dir) if args.processed_dir else None,
+        reports_dir=Path(args.reports_dir) if args.reports_dir else None,
+        settings=settings,
+        keep_backup=not args.no_backup,
+        fail_at=fail_at,
+    )
+
+    run = RunManifest(command="backfill")
+    run.parameters = {
+        "raw_dir": (Path(args.raw_dir) if args.raw_dir else settings.path("raw")).as_posix(),
+        "keep_backup": not args.no_backup,
+        "fail_at": fail_at,
+    }
+    run.outputs = result.summary()
+    log_path = run.write(settings.path("logs"), "backfill")
+
+    summary = result.summary()
+    summary["run_log"] = log_path.as_posix()
+    _print(summary)
+    logger.info(
+        "Backfill complete: %s orders; backup %s", summary["orders"], summary["backup"]
+    )
+    return 0
+
+
+def cmd_audit(args: argparse.Namespace) -> int:
+    """Run the structural documentation audit and write its report."""
+    settings = load_settings()
+    logger, _ = configure_run_logging(settings.path("logs"), "audit")
+    findings = audit_documentation(settings.root)
+    target = settings.path("docs") / "DOCUMENTATION_AUDIT.md"
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_text(render_documentation_audit(findings), encoding="utf-8")
+
+    manifest = RunManifest(command="audit")
+    manifest.parameters = {
+        "checks": len(findings),
+        "failed": sum(1 for finding in findings if not finding.ok),
+    }
+    manifest.outputs = {"report": target.as_posix()}
+    manifest.write(settings.path("logs"), "audit")
+
+    passed = sum(1 for finding in findings if finding.ok)
+    ok = passed == len(findings)
+    _print(
+        {
+            "report": target.as_posix(),
+            "checks": len(findings),
+            "passed": passed,
+            "failed": len(findings) - passed,
+            "ok": ok,
+        }
+    )
+    logger.info("Documentation audit: %s/%s checks passed", passed, len(findings))
+    return 0 if ok else 1
+
+
 def cmd_dashboard(args: argparse.Namespace) -> int:
     """Launch the Streamlit dashboard on the configured address and port."""
     settings = load_settings()
@@ -427,7 +499,32 @@ def build_parser() -> argparse.ArgumentParser:
     clean.add_argument("--raw-dir", default=None, help="Directory of the raw snapshot")
     clean.add_argument("--processed-dir", default=None, help="Directory for the cleaned tables")
     clean.add_argument("--reports-dir", default=None, help="Directory for generated reports")
+    clean.add_argument(
+        "--fail-at",
+        choices=CHECKPOINTS,
+        default=None,
+        help="Inject a failure at a pipeline checkpoint (drill only)",
+    )
     clean.set_defaults(func=cmd_clean)
+
+    backfill = subparsers.add_parser(
+        "backfill", help="Rebuild the processed snapshot in staging and swap it"
+    )
+    backfill.add_argument("--raw-dir", default=None, help="Directory of the raw snapshot")
+    backfill.add_argument("--processed-dir", default=None, help="Directory for the cleaned tables")
+    backfill.add_argument("--reports-dir", default=None, help="Directory for generated reports")
+    backfill.add_argument(
+        "--no-backup",
+        action="store_true",
+        help="Delete the previous snapshot after a successful swap",
+    )
+    backfill.add_argument(
+        "--fail-at",
+        choices=CHECKPOINTS,
+        default=None,
+        help="Inject a failure at a pipeline checkpoint (drill only)",
+    )
+    backfill.set_defaults(func=cmd_backfill)
 
     docs = subparsers.add_parser("docs", help="Regenerate the data dictionary")
     docs.set_defaults(func=cmd_docs)
@@ -472,6 +569,9 @@ def build_parser() -> argparse.ArgumentParser:
     )
     dashboard.set_defaults(func=cmd_dashboard)
 
+    audit = subparsers.add_parser("audit", help="Verify the structural documentation claims")
+    audit.set_defaults(func=cmd_audit)
+
     return parser
 
 
@@ -481,7 +581,13 @@ def main(argv: Sequence[str] | None = None) -> int:
     args = parser.parse_args(argv)
     try:
         return int(args.func(args))
+    except InjectedFailure as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 3
     except FileNotFoundError as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 2
+    except RuntimeError as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 2
 
