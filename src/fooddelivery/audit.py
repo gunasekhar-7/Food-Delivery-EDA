@@ -32,6 +32,7 @@ REQUIRED_DOCS = (
     "docs/INSIGHTS_METHODOLOGY.md",
     "docs/DASHBOARD_METHODOLOGY.md",
     "docs/OPERATIONS.md",
+    "docs/OPERATIONAL_VALIDATION.md",
     "docs/adr/0001-dataset-strategy.md",
 )
 

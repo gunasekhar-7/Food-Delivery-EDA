@@ -1,6 +1,6 @@
 # Documentation Audit
 
-**Generated:** 2026-11-08T16:58:43Z  
+**Generated:** 2026-11-08T17:15:36Z  
 **Result:** PASS — 5/5 checks
 
 ## Checks
@@ -11,7 +11,7 @@
 | README commands exist in the CLI | pass | 10 commands checked |
 | Status line is current | pass | README declares Phase 6 of 6 complete |
 | No retired phase or metric markers | pass | clean |
-| Internal README links resolve | pass | 12 links checked |
+| Internal README links resolve | pass | 13 links checked |
 
 ## Scope and limits
 

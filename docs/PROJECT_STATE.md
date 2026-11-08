@@ -99,6 +99,7 @@
 | 4 | Operations runbook | `docs/OPERATIONS.md` | yes — guarantees, drills, rollback, limits |
 | 5 | CLI integration | `src/fooddelivery/cli.py` | yes — `backfill`, `audit`, `clean --fail-at`, exit 3 |
 | 6 | Operations and documentation tests | `tests/test_operations.py`, `tests/test_documentation.py` | yes — 10 cases |
+| 7 | Full-scale backfill/rollback validation | `docs/OPERATIONAL_VALIDATION.md` | yes — 14/14 files byte-identical |
 
 ## 3. Dataset and schema facts
 
@@ -192,6 +193,7 @@
 | Failure drills | `pytest tests/test_operations.py` | pass — 7 cases: checkpoints, no partial publish, backfill swap/backup/failure |
 | Documentation audit | `python -m fooddelivery.cli audit` | pass — 5/5 checks, report written |
 | Backfill | `python -m fooddelivery.cli backfill --no-backup` | pass — staged rebuild, swap, no residual backup |
+| Full-scale drill | copy of `data/processed` → `backfill_processed` | pass — 44,323 orders, 14/14 files byte-identical, 13.007 s backfill, 0.001 s rollback |
 | Full suite | `pytest` | pass — 160 tests, 92.04% line coverage (gate 90%) |
 | Static typing | `mypy` | pass — 0 errors across 59 modules |
 | Notebook execution | `pytest --nbmake notebooks --no-cov` | pass — 4/4 execute end to end |
@@ -305,7 +307,10 @@ Operational evidence: `clean --fail-at before_write` exits 3 and leaves no snaps
 `after_first_table` leaves a readable orders CSV + Parquet, no `.tmp` files and no later
 tables; `backfill` preserves a sentinel in the retained backup and republishes reports;
 a failed backfill leaves the live sentinel untouched; `audit` reports 5/5 and writes
-`docs/DOCUMENTATION_AUDIT.md`.
+`docs/DOCUMENTATION_AUDIT.md`. A non-destructive full-scale drill then rebuilt the
+44,323-order snapshot byte-for-byte (14/14 files, 13.007 s), restored the backup exactly
+(0.001 s), and recovered a simulated failed swap; see
+[`OPERATIONAL_VALIDATION.md`](OPERATIONAL_VALIDATION.md).
 
 ## 11. How to resume
 

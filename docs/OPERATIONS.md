@@ -92,6 +92,16 @@ Backups are kept by default. `backfill --no-backup` deletes the previous directo
 a successful swap, so there is no rollback copy; use it when disk retention matters more
 than rollback.
 
+### Validated at full scale
+
+On 2026-11-08 a non-destructive drill copied the 44,323-order snapshot, rebuilt it with
+`backfill_processed`, and compared SHA-256 digests for all 14 files. The rebuilt snapshot,
+the retained backup and the manual rollback were all byte-identical to the source. The
+backfill took 13.007 s, the rollback 0.001 s, and a simulated failed swap restored the
+previous directory in 0.002 s with no residual backup. See
+[`OPERATIONAL_VALIDATION.md`](OPERATIONAL_VALIDATION.md) for the method and the limits of
+that evidence.
+
 ## 4. After a real interruption
 
 1. Check the last run manifest in `reports/logs/` and the matching `pipeline_*.log`.

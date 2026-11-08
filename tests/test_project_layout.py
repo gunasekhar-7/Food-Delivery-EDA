@@ -67,6 +67,7 @@ def test_required_documentation_exists() -> None:
         "docs/INSIGHTS_METHODOLOGY.md",
         "docs/DASHBOARD_METHODOLOGY.md",
         "docs/OPERATIONS.md",
+        "docs/OPERATIONAL_VALIDATION.md",
         "docs/adr/0001-dataset-strategy.md",
     ]
     missing = [name for name in required if not (ROOT / name).is_file()]

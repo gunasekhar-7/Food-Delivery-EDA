@@ -275,6 +275,7 @@ the suite fails if any tab stops executing.
 | Staged backfill with atomic swap and rollback backup | `src/fooddelivery/backfill.py` |
 | Documentation audit + generated report | `src/fooddelivery/audit.py`, [`docs/DOCUMENTATION_AUDIT.md`](docs/DOCUMENTATION_AUDIT.md) |
 | Operations runbook | [`docs/OPERATIONS.md`](docs/OPERATIONS.md) |
+| Full-scale backfill and rollback validation | [`docs/OPERATIONAL_VALIDATION.md`](docs/OPERATIONAL_VALIDATION.md) |
 | Drill and backfill tests (7) | `tests/test_operations.py` |
 | Audit tests (3) | `tests/test_documentation.py` |
 
@@ -294,6 +295,10 @@ the suite fails if any tab stops executing.
 - **Documentation is checked, not trusted.** `audit` verifies required documents, README
   commands against the real parser, the current phase status, stale phase/metric markers
   and internal links, then writes `docs/DOCUMENTATION_AUDIT.md`.
+- **Validated at full scale.** A non-destructive drill rebuilt the 44,323-order snapshot
+  byte-for-byte in 13.007 s, restored the retained backup exactly in 0.001 s and
+  recovered a simulated failed swap. See
+  [`docs/OPERATIONAL_VALIDATION.md`](docs/OPERATIONAL_VALIDATION.md).
 
 Operational limits are explicit: there is no cross-host lock, report publication after
 the swap is per-file, and backups are not pruned automatically.
