@@ -9,12 +9,15 @@ clean       Run the cleaning pipeline, validate the result and write reports.
 docs        Regenerate the data dictionary from the schema contract.
 eda         Run the exploratory analysis and publish figures, tables and the report.
 insights    Turn the EDA into ranked, evidence-backed business insights.
+dashboard   Launch the Streamlit dashboard over the processed snapshot.
 """
 
 from __future__ import annotations
 
 import argparse
+import importlib.util
 import json
+import subprocess
 import sys
 from collections.abc import Sequence
 from pathlib import Path
@@ -359,6 +362,44 @@ def cmd_insights(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_dashboard(args: argparse.Namespace) -> int:
+    """Launch the Streamlit dashboard on the configured address and port."""
+    settings = load_settings()
+    logger, _ = configure_run_logging(settings.path("logs"), "dashboard")
+    if importlib.util.find_spec("streamlit") is None:
+        print(
+            "error: Streamlit is not installed. Run `pip install -r requirements.txt`.",
+            file=sys.stderr,
+        )
+        return 2
+
+    from fooddelivery.visualization.launch import (
+        build_dashboard_command,
+        dashboard_environment,
+    )
+
+    command = build_dashboard_command(port=args.port, address=args.address)
+    env = dashboard_environment(
+        processed_dir=(
+            Path(args.processed_dir) if args.processed_dir else settings.path("processed")
+        ),
+        eda_metrics=(
+            Path(args.eda_metrics)
+            if args.eda_metrics
+            else settings.path("eda") / "eda_metrics.json"
+        ),
+        insights=(
+            Path(args.insights)
+            if args.insights
+            else settings.path("insights") / "insights.json"
+        ),
+    )
+    url = f"http://{args.address}:{args.port}"
+    _print({"dashboard": url, "app": command[4], "port": args.port})
+    logger.info("Starting dashboard at %s", url)
+    return int(subprocess.call(command, env=env))
+
+
 def build_parser() -> argparse.ArgumentParser:
     """Build the argument parser."""
     parser = argparse.ArgumentParser(
@@ -418,6 +459,18 @@ def build_parser() -> argparse.ArgumentParser:
         help="Minimum placed orders for a restaurant or zone ranking",
     )
     insights.set_defaults(func=cmd_insights)
+
+    dashboard = subparsers.add_parser("dashboard", help="Launch the Streamlit dashboard")
+    dashboard.add_argument("--port", type=int, default=8501, help="Port to bind")
+    dashboard.add_argument("--address", default="localhost", help="Address to bind")
+    dashboard.add_argument("--processed-dir", default=None, help="Directory of the cleaned snapshot")
+    dashboard.add_argument(
+        "--eda-metrics", default=None, help="Path to reports/eda/eda_metrics.json"
+    )
+    dashboard.add_argument(
+        "--insights", default=None, help="Path to reports/business_insights/insights.json"
+    )
+    dashboard.set_defaults(func=cmd_dashboard)
 
     return parser
 

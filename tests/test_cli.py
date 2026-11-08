@@ -1,8 +1,8 @@
 """End-to-end CLI tests.
 
 Each command is exercised against a temporary project root, so the test proves
-the whole path - generate, verify, profile, clean, docs - works without writing
-to the repository or depending on a pre-existing dataset.
+the whole path - generate, verify, profile, clean, docs, eda, insights, dashboard -
+works without writing to the repository or depending on a pre-existing dataset.
 """
 
 from __future__ import annotations
@@ -76,6 +76,26 @@ def test_commands_run_end_to_end(project: Settings) -> None:
     assert (project.path("insights") / "insights.md").is_file()
     assert (project.path("insights") / "insights.csv").is_file()
     assert (project.path("insights") / "insights.json").is_file()
+
+
+def test_dashboard_command_launches_streamlit(project: Settings, monkeypatch: pytest.MonkeyPatch) -> None:
+    captured: dict[str, object] = {}
+
+    def fake_call(command: list[str], env: dict[str, str] | None = None) -> int:
+        captured["command"] = command
+        captured["env"] = env
+        return 0
+
+    monkeypatch.setattr("fooddelivery.cli.subprocess.call", fake_call)
+    assert cli.main(["dashboard", "--port", "8601"]) == 0
+
+    command = captured["command"]
+    assert isinstance(command, list)
+    assert command[1:4] == ["-m", "streamlit", "run"]
+    assert "8601" in command
+    env = captured["env"]
+    assert isinstance(env, dict)
+    assert env["FOODDELIVERY_DASHBOARD_PROCESSED"] == str(project.path("processed"))
 
 
 def test_parquet_preserves_the_enforced_dtypes(project: Settings) -> None:

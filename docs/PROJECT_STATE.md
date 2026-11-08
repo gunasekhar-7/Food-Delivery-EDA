@@ -4,9 +4,9 @@
 > transition. Later phases read this file instead of redesigning completed work.
 
 **Last updated:** 2026-11-08
-**Current phase:** 4 — complete
-**Engineering gates:** ruff · mypy (0 errors, 51 modules) · 135 tests at 96.64% (gate 90%) · CI on 3.11/3.12
-**Next phase:** 5 — Streamlit dashboard and engineering hardening
+**Current phase:** 5 — complete
+**Engineering gates:** ruff · mypy (0 errors, 56 modules) · 149 tests at 91.94% (gate 90%) · CI on 3.11/3.12
+**Next phase:** 6 — Engineering hardening, documentation and resume package
 
 ---
 
@@ -18,8 +18,8 @@
 | 2 | Profiling, cleaning pipeline, cleaning log, before/after QA | **complete — hardened and gated** |
 | 3 | EDA across six analytical dimensions | **complete** |
 | 4 | Business insights and recommendations | **complete** |
-| 5 | Streamlit dashboard + engineering hardening | not started |
-| 6 | Testing, documentation, resume package | not started |
+| 5 | Streamlit dashboard over the snapshot and published artefacts | **complete** |
+| 6 | Engineering hardening, documentation, resume package | next |
 
 ## 2. Completed deliverables
 
@@ -78,6 +78,17 @@
 | 6 | Insights notebook | `notebooks/04_insights.ipynb` | yes — executes in CI |
 | 7 | Reconciliation guard | `src/fooddelivery/insights/pipeline.py` | yes — aborts on stale EDA |
 
+### Phase 5
+
+| # | Deliverable | Path | Verified |
+| --- | --- | --- | --- |
+| 1 | Streamlit dashboard (4 tabs, filters, insight detail) | `src/fooddelivery/visualization/app.py` | yes — 13 tests incl. AppTest render |
+| 2 | Data and chart layer | `src/fooddelivery/visualization/data.py`, `charts.py` | yes — unit-tested |
+| 3 | Launch command and path overrides | `src/fooddelivery/visualization/launch.py`, `cli.py` | yes — command/env test |
+| 4 | Theme | `.streamlit/config.toml` | yes — served in preview |
+| 5 | Dashboard methodology | `docs/DASHBOARD_METHODOLOGY.md` | yes |
+| 6 | Health check | `http://127.0.0.1:8501/_stcore/health` | pass — HTTP 200 `ok` |
+
 ## 3. Dataset and schema facts
 
 | Property | Value |
@@ -131,6 +142,12 @@
 | D30 | Rank by affected orders; rejections separately | Transparent population-based ordering; a tested null carries rank 0 and no revenue figure rather than being deleted or dressed as an action | `insights/catalog.py` |
 | D31 | Confidence is a stated heuristic | Each insight publishes its basis; no p-values because the snapshot is a census of a simulated population | `insights/models.py` |
 | D32 | Exposures are never summed | The six populations overlap; adding revenue exposed would double-count orders, so the report states this explicitly | `insights/reporting.py` |
+| D33 | Dashboard is a presentation layer | It reuses `analysis_frame` and the analysis scorecards instead of reimplementing metrics, so dashboard numbers cannot drift from the EDA | `visualization/data.py` |
+| D34 | Artefacts are optional, the snapshot is not | Missing EDA or insight files produce an actionable notice; an empty snapshot stops with the command to rebuild it | `visualization/app.py` |
+| D35 | Same denominators and volume guard as the EDA | Delivered-only timing, AOV and ratings; 100-order ranking guard, both visible in the Method tab | `visualization/data.py` |
+| D36 | Cache the load, filter in memory | `st.cache_data` keys on the three input paths; sidebar filters never re-read Parquet | `visualization/app.py` |
+| D37 | Render test uses Streamlit AppTest | The real app executes against temporary fixture Parquet data in CI without launching a server | `tests/test_dashboard.py` |
+| D38 | Path overrides via environment | The CLI and tests point the app at non-default directories without argument parsing inside the Streamlit script | `visualization/launch.py` |
 
 ## 5. Verification evidence
 
@@ -152,8 +169,11 @@
 | Insight output | `python -m fooddelivery.cli insights` | pass — 6 ranked + 1 rejected, 6/6 reconciliation |
 | Stale-EDA guard | `pytest tests/test_insights.py -k stale` | pass — `InsightError` on mismatched metrics |
 | Insight notebook | `pytest --nbmake notebooks/04_insights.ipynb --no-cov` | pass — 11 cells execute end to end |
-| Static typing | `mypy` | pass — 0 errors across 51 modules |
-| Full suite | `pytest` | pass — 135 tests, 96.64% line coverage (gate 90%) |
+| Dashboard units | `pytest tests/test_dashboard.py` | pass — 13 cases incl. AppTest render |
+| Dashboard CLI | `pytest tests/test_cli.py -k dashboard` | pass — command and environment built |
+| Dashboard health | `streamlit run …` → `/_stcore/health` | pass — HTTP 200 `ok` on 127.0.0.1:8501 |
+| Static typing | `mypy` | pass — 0 errors across 56 modules |
+| Full suite | `pytest` | pass — 149 tests, 91.94% line coverage (gate 90%) |
 | Notebook execution | `pytest --nbmake notebooks --no-cov` | pass — 4/4 execute end to end |
 | Parquet contract | `clean` → `data/processed/*.parquet` | pass — dtypes preserved (`Int64`, `boolean`, `datetime64[ns]`) |
 | Quarantine contract | `clean` → `validate_quarantine` | pass — 677 rows, required keys non-null, reasons closed |
@@ -175,6 +195,10 @@
    must not be summed.
 9. The rider-supply null reflects the static index in this simulation; it argues against
    reallocating on that index, not against managing supply with better data.
+10. The dashboard is a snapshot viewer, not a real-time monitor; there is no streaming
+    source and no refresh beyond the files on disk.
+11. AppTest proves the app executes and renders its elements, not that every browser or
+    viewport lays it out identically.
 
 ## 7. Phase 3 outcomes
 
@@ -215,17 +239,35 @@ orders are late versus 23.9% off-peak; bad weather or jam is 43.9% versus 26.1%;
 restaurants carry 37.5% of late orders; 9.1% of orders never arrive, with rider
 availability the largest recorded reason (18.3%).
 
-## 9. Phase 5 objectives
+## 9. Phase 5 outcomes
 
-1. Build the Streamlit dashboard over the processed snapshot and the published artefacts.
-2. Give every chart a definition, a filter and a link back to its metric.
-3. Harden operations: structured run logs, failure injection and a documented backfill story.
-4. Keep the Phase 4 catalogue and EDA reproducible from a clean checkout in CI.
+Delivered in `src/fooddelivery/visualization/` (4 modules), `.streamlit/config.toml` and
+`tests/test_dashboard.py`:
 
-**Entry conditions met:** insight catalogue reconciled 6/6, notebook executing, 135 tests
-at 96.64% coverage, ruff and mypy clean.
+| # | Objective | Result |
+| --- | --- | --- |
+| 1 | Dashboard over the snapshot and published artefacts | 4 tabs with filters, rankings and insight detail |
+| 2 | Every chart has a definition and a filter | shared sidebar filters; Method tab documents every denominator |
+| 3 | Harden operations (logs, failure injection, backfill) | deferred to Phase 6 |
+| 4 | Keep the catalogue and EDA reproducible in CI | unchanged; the AppTest render runs inside `pytest` |
 
-## 10. How to resume
+Measured in the running preview: 44,323 orders and 40,304 delivered visible; the KPI
+strip matches the EDA (31.4% late, 31.9 min median delivery, ₹477 AOV); the server
+answered HTTP 200 on `/_stcore/health`; the console was clean. The Insights tab reads
+the published catalogue and reports its reconciliation badge; the 13 dashboard tests
+include a full AppTest render of every tab.
+
+## 10. Phase 6 objectives
+
+1. Harden operations: structured run logs, failure injection and a documented backfill story.
+2. Audit every document against the code and remove stale claims.
+3. Package the resume artefacts: architecture summary, measured results, reproducible commands.
+4. Run the final gate on a clean checkout, including notebooks and the dashboard render.
+
+**Entry conditions met:** 149 tests at 91.94% coverage, ruff and mypy clean, dashboard
+serving and rendering.
+
+## 11. How to resume
 
 ```bash
 source .venv/Scripts/activate
@@ -233,10 +275,12 @@ python -m fooddelivery.cli generate      # rebuild raw + truth if needed (determ
 python -m fooddelivery.cli clean         # rebuild processed + Phase 2 reports
 python -m fooddelivery.cli eda           # rebuild EDA tables, figures and report
 python -m fooddelivery.cli insights      # rebuild the ranked catalogue (reconciles with EDA)
-python -m pytest                         # confirm the gate is green (135 tests, 90% coverage)
+python -m pytest                         # confirm the gate is green (149 tests, 90% coverage)
+python -m fooddelivery.cli dashboard     # serve on http://localhost:8501
 ```
 
-Then start Phase 5 at objective 1. Do not re-derive the schema or regenerate the
+Then start Phase 6 at objective 1. Do not re-derive the schema or regenerate the
 contract — `config/schema.yaml` is authoritative. Do not re-clean or re-profile inside
-analysis or insight code: `data/processed/` and `reports/eda/eda_metrics.json` are the
-inputs, and `data/processed/orders_quarantined.csv` is the documented exclusion.
+analysis, insight or dashboard code: `data/processed/` and
+`reports/eda/eda_metrics.json` are the inputs, and
+`data/processed/orders_quarantined.csv` is the documented exclusion.

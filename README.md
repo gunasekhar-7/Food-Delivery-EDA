@@ -3,9 +3,9 @@
 An end-to-end analytics platform that turns raw, messy food-delivery order data into a
 validated warehouse, evidence-based business insights and an interactive dashboard.
 
-**Status: Phase 4 of 6 complete** — project foundation, dataset engineering, a measured
-cleaning pipeline (raw → validated warehouse), an evidence-based EDA and a ranked insight
-catalogue that reconciles with it.
+**Status: Phase 5 of 6 complete** — project foundation, dataset engineering, a measured
+cleaning pipeline (raw → validated warehouse), an evidence-based EDA, a ranked insight
+catalogue that reconciles with it, and a Streamlit dashboard over the same snapshot.
 
 > ### Data disclosure
 > The dataset in this repository is **simulated**. It is produced by this project's own
@@ -83,7 +83,7 @@ the generated data dictionary and the tests, so documentation cannot drift from 
 ```
 config/        settings.yaml · schema.yaml · generation.yaml
 data/          raw/ · reference/ · staging/ · processed/ · sample/   (only sample/ is committed)
-docs/          requirements · data model · dictionary · generation · cleaning · state · adr/
+docs/          requirements · model · dictionary · generation · cleaning · eda · insights · dashboard · state · adr/
 notebooks/     01_data_profiling · 02_data_cleaning · 03_eda · 04_insights   (Phases 2–4)
 src/fooddelivery/
   config.py logging_config.py io_utils.py docs_builder.py reporting.py cli.py
@@ -96,7 +96,7 @@ src/fooddelivery/
   analysis/    prep stats performance temporal restaurants geography
                operations satisfaction figures eda                       (Phase 3)
   insights/    models costing catalog reporting pipeline                 (Phase 4)
-  visualization/                                                        (Phase 5)
+  visualization/ app data charts launch                                  (Phase 5)
 reports/       figures/ · quality/ · cleaning_log/ · business_insights/ · logs/
 tests/         generation · schema · defect recovery · cleaning · profiling · analysis · layout
 ```
@@ -123,7 +123,8 @@ python -m fooddelivery.cli clean        # cleans, validates and writes reports
 python -m fooddelivery.cli docs         # regenerates docs/DATA_DICTIONARY.md
 python -m fooddelivery.cli eda          # writes reports/eda/ and reports/figures/
 python -m fooddelivery.cli insights     # writes reports/business_insights/
-python -m pytest                        # 135 tests, 96.6% coverage gate
+python -m fooddelivery.cli dashboard    # serves the dashboard on http://localhost:8501
+python -m pytest                        # 149 tests, 91.9% coverage gate
 ```
 
 The build is deterministic: the same seed and configuration produce byte-identical CSVs.
@@ -238,6 +239,30 @@ Costs are **not additive**: the six populations overlap, so summing revenue expo
 double-count orders. Revenue exposed is affected orders × ₹476.91 delivered AOV — an upper
 bound, not a loss forecast. Refunds, churn, LTV and rider cost are explicitly out of scope.
 
+## Phase 5 deliverables
+
+| Deliverable | Location |
+| --- | --- |
+| Streamlit dashboard | `src/fooddelivery/visualization/app.py` |
+| Dashboard data and chart layer | `src/fooddelivery/visualization/{data,charts,launch}.py` |
+| Launch command | `python -m fooddelivery.cli dashboard` |
+| Theme | `.streamlit/config.toml` |
+| Dashboard methodology | [`docs/DASHBOARD_METHODOLOGY.md`](docs/DASHBOARD_METHODOLOGY.md) |
+| Render tests (13) | `tests/test_dashboard.py` |
+
+### What the dashboard shows
+
+- A KPI strip (orders, delivered, late rate, median delivery, AOV) recomputed from the
+  current filter, with delivered orders as the timing and money denominator.
+- Demand and late rate by hour, order outcomes and the EDA's stage mix.
+- Zone and restaurant rankings behind the same 100-order volume guard as the EDA.
+- The ranked insight catalogue with evidence, affected population, revenue exposure and
+  recommendation, plus the rejected rider-supply hypothesis and a reconciliation badge.
+- A method tab stating every definition and the commands that regenerate the inputs.
+
+The app is verified by a Streamlit `AppTest` render against temporary fixture data, so
+the suite fails if any tab stops executing.
+
 ## Engineering quality gates
 
 A report only counts if a gate reproduces it. CI
@@ -247,8 +272,9 @@ and fails on any regression:
 | Gate | Command | Threshold (measured) |
 | --- | --- | --- |
 | Lint | `ruff check src tests` | 0 findings |
-| Static typing | `mypy` | 0 errors across 51 modules |
-| Tests | `pytest` | 135 tests, **96.64%** line coverage, `fail_under = 90` |
+| Static typing | `mypy` | 0 errors across 56 modules |
+| Tests | `pytest` | 149 tests, **91.94%** line coverage, `fail_under = 90` |
+| Dashboard | `pytest tests/test_dashboard.py` | 13 cases incl. an AppTest render of the real app |
 | Pipeline smoke | `generate → verify → profile → clean → eda → insights` | exit 0, contract 6/6 PASS, rules 4/4 PASS, reconciliation 6/6 |
 | Notebooks | `pytest --nbmake notebooks` | 4/4 execute top to bottom |
 | Raw integrity | `fooddelivery verify` | SHA-256 and row count match for 6/6 tables |
@@ -294,10 +320,10 @@ an exact row count, so cleaning effectiveness is measurable rather than asserted
 | 2 | Profiling, reusable cleaning pipeline, cleaning log, before/after QA | **complete** |
 | 3 | EDA across performance, time, restaurant, geography, operations, satisfaction | **complete** |
 | 4 | 5–10 evidence-based insights and recommendations | **complete** |
-| 5 | Streamlit dashboard + engineering hardening | next |
-| 6 | Testing, documentation, resume package | planned |
+| 5 | Streamlit dashboard over the snapshot and published artefacts | **complete** |
+| 6 | Engineering hardening, documentation, resume package | next |
 
-## Limitations (Phases 1–4)
+## Limitations (Phases 1–5)
 
 - The dataset is simulated; absolute levels are assumptions, not measurements.
 - Timestamps are naive local time (IST). Timezone handling is out of scope and documented.
@@ -318,6 +344,10 @@ an exact row count, so cleaning effectiveness is measurable rather than asserted
   must not be summed.
 - The rider-supply null is a negative result inside the simulation; it argues against
   reallocating on that static index, not against managing supply with better data.
+- The dashboard is a snapshot viewer, not a real-time monitor; there is no streaming
+  source and no refresh beyond the files on disk.
+- Dashboard filters produce descriptive subsets; they do not re-estimate effects or
+  replace the insight reconciliation.
 
 ## License
 

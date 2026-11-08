@@ -17,6 +17,8 @@ dependencies = [
     "pandas>=2.2",
     "numpy>=1.26",
     "PyYAML>=6.0",
+    "streamlit>=1.67",
+    "altair>=6.0",
 ]
 
 [project.scripts]
