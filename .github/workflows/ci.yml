@@ -50,6 +50,8 @@ jobs:
           python -m fooddelivery.cli verify
           python -m fooddelivery.cli clean
           python -m fooddelivery.cli profile
+          python -m fooddelivery.cli eda
+          python -m fooddelivery.cli insights
 
       - name: Execute notebooks
         # --no-cov: notebooks are an execution check, not the coverage gate.

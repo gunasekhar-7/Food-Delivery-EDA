@@ -10,6 +10,7 @@ identical.
 from __future__ import annotations
 
 import numpy as np
+import pandas as pd
 
 BOOTSTRAP_DRAWS = 1000
 BOOTSTRAP_SEED = 42
@@ -69,6 +70,24 @@ def bootstrap_diff_ci(
         )
     low, high = np.percentile(differences, [2.5, 97.5])
     return (float(low), float(high))
+
+
+def spearman_correlation(x: object, y: object) -> float:
+    """Spearman rank correlation with average ranks for ties.
+
+    Zones are few, so this is used as a descriptive rank association, never as a
+    significance test.
+    """
+    a = pd.Series(np.asarray(x, dtype=float))
+    b = pd.Series(np.asarray(y, dtype=float))
+    keep = a.notna() & b.notna()
+    a, b = a[keep], b[keep]
+    if len(a) < 3:
+        return float("nan")
+    ranked_a, ranked_b = a.rank(), b.rank()
+    if ranked_a.std(ddof=0) == 0 or ranked_b.std(ddof=0) == 0:
+        return float("nan")
+    return float(np.corrcoef(ranked_a, ranked_b)[0, 1])
 
 
 def cohens_d(treatment: object, control: object) -> float:

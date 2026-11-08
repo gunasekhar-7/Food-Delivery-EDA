@@ -8,6 +8,7 @@ profile     Profile the raw snapshot and report every detected issue.
 clean       Run the cleaning pipeline, validate the result and write reports.
 docs        Regenerate the data dictionary from the schema contract.
 eda         Run the exploratory analysis and publish figures, tables and the report.
+insights    Turn the EDA into ranked, evidence-backed business insights.
 """
 
 from __future__ import annotations
@@ -28,6 +29,7 @@ from fooddelivery.config import load_settings
 from fooddelivery.docs_builder import render_data_dictionary
 from fooddelivery.generation.build import build_dataset
 from fooddelivery.ingestion.loaders import read_raw_tables
+from fooddelivery.insights.pipeline import run_insights
 from fooddelivery.io_utils import (
     RunManifest,
     read_json,
@@ -319,6 +321,44 @@ def cmd_eda(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_insights(args: argparse.Namespace) -> int:
+    """Build the ranked insight catalogue and publish it."""
+    settings = load_settings()
+    logger, _ = configure_run_logging(settings.path("logs"), "insights")
+    result = run_insights(
+        processed_dir=Path(args.processed_dir) if args.processed_dir else None,
+        reports_dir=Path(args.reports_dir) if args.reports_dir else None,
+        eda_metrics_path=Path(args.eda_metrics) if args.eda_metrics else None,
+        settings=settings,
+        min_orders=args.min_orders,
+    )
+
+    run = RunManifest(command="insights")
+    run.parameters = {
+        "processed_dir": (
+            Path(args.processed_dir) if args.processed_dir else settings.path("processed")
+        ).as_posix(),
+        "eda_metrics": (
+            Path(args.eda_metrics)
+            if args.eda_metrics
+            else (settings.path("eda") / "eda_metrics.json")
+        ).as_posix(),
+        "min_orders": args.min_orders,
+    }
+    run.outputs = result.outputs
+    log_path = run.write(settings.path("logs"), "insights")
+
+    summary = result.summary()
+    summary["run_log"] = log_path.as_posix()
+    _print(summary)
+    logger.info(
+        "Insights complete: %s ranked, %s rejected",
+        summary["ranked"],
+        summary["rejected"],
+    )
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     """Build the argument parser."""
     parser = argparse.ArgumentParser(
@@ -362,6 +402,22 @@ def build_parser() -> argparse.ArgumentParser:
         help="Minimum placed orders for a restaurant or zone ranking",
     )
     eda.set_defaults(func=cmd_eda)
+
+    insights = subparsers.add_parser(
+        "insights", help="Rank the EDA into evidence-backed business insights"
+    )
+    insights.add_argument("--processed-dir", default=None, help="Directory of the cleaned snapshot")
+    insights.add_argument("--reports-dir", default=None, help="Directory for the insight artefacts")
+    insights.add_argument(
+        "--eda-metrics", default=None, help="Path to reports/eda/eda_metrics.json"
+    )
+    insights.add_argument(
+        "--min-orders",
+        type=int,
+        default=MIN_ORDERS_FOR_RANKING,
+        help="Minimum placed orders for a restaurant or zone ranking",
+    )
+    insights.set_defaults(func=cmd_insights)
 
     return parser
 

@@ -3,10 +3,10 @@
 > Single source of truth for where the project stands. Updated at every phase
 > transition. Later phases read this file instead of redesigning completed work.
 
-**Last updated:** 2026-11-07
-**Current phase:** 3 — complete
-**Engineering gates:** ruff · mypy (0 errors) · 126 tests at 96.59% (gate 90%) · CI on 3.11/3.12
-**Next phase:** 4 — Business insights and recommendations
+**Last updated:** 2026-11-08
+**Current phase:** 4 — complete
+**Engineering gates:** ruff · mypy (0 errors, 51 modules) · 135 tests at 96.64% (gate 90%) · CI on 3.11/3.12
+**Next phase:** 5 — Streamlit dashboard and engineering hardening
 
 ---
 
@@ -17,7 +17,7 @@
 | 1 | Foundation, schema contract, dataset engineering | **complete** |
 | 2 | Profiling, cleaning pipeline, cleaning log, before/after QA | **complete — hardened and gated** |
 | 3 | EDA across six analytical dimensions | **complete** |
-| 4 | Business insights and recommendations | not started |
+| 4 | Business insights and recommendations | **complete** |
 | 5 | Streamlit dashboard + engineering hardening | not started |
 | 6 | Testing, documentation, resume package | not started |
 
@@ -66,6 +66,18 @@
 | 6 | EDA methodology | `docs/EDA_METHODOLOGY.md` | yes |
 | 7 | EDA notebook | `notebooks/03_eda.ipynb` | yes — executes in CI |
 
+### Phase 4
+
+| # | Deliverable | Path | Verified |
+| --- | --- | --- | --- |
+| 1 | Insight layer (5 modules) | `src/fooddelivery/insights/` | yes — 9 tests |
+| 2 | Ranked report (6 actions + 1 rejected hypothesis) | `reports/business_insights/insights.md` | yes — generated |
+| 3 | Machine-readable catalogue + reconciliation | `reports/business_insights/insights.json` | yes — 6/6 match |
+| 4 | One row per insight | `reports/business_insights/insights.csv` | yes |
+| 5 | Insights methodology | `docs/INSIGHTS_METHODOLOGY.md` | yes |
+| 6 | Insights notebook | `notebooks/04_insights.ipynb` | yes — executes in CI |
+| 7 | Reconciliation guard | `src/fooddelivery/insights/pipeline.py` | yes — aborts on stale EDA |
+
 ## 3. Dataset and schema facts
 
 | Property | Value |
@@ -113,6 +125,12 @@
 | D24 | 100-order volume guard on rankings | A three-order restaurant must not be able to top a lateness table | `analysis/prep.py` |
 | D25 | Wilson intervals and bootstrap instead of p-values | The snapshot is a census of a simulated population; intervals show precision without implying significance | `analysis/stats.py` |
 | D26 | Agg canvas, no pyplot | Headless, deterministic figures that render identically in CI and notebooks | `analysis/figures.py` |
+| D27 | Insights are computed, not narrated | Every finding is a function in `insights/catalog.py`; the report only formats records, so prose cannot drift from data | `insights/catalog.py` |
+| D28 | Cost model limited to measurable quantities | Revenue exposed, excess late minutes and a rating counterfactual are auditable; refunds, churn, LTV and rider cost would be invented | `insights/costing.py` |
+| D29 | Insights must reconcile with the EDA | Recomputes six shared metrics and aborts with `InsightError` on mismatch, preventing two reports from describing two snapshots | `insights/pipeline.py` |
+| D30 | Rank by affected orders; rejections separately | Transparent population-based ordering; a tested null carries rank 0 and no revenue figure rather than being deleted or dressed as an action | `insights/catalog.py` |
+| D31 | Confidence is a stated heuristic | Each insight publishes its basis; no p-values because the snapshot is a census of a simulated population | `insights/models.py` |
+| D32 | Exposures are never summed | The six populations overlap; adding revenue exposed would double-count orders, so the report states this explicitly | `insights/reporting.py` |
 
 ## 5. Verification evidence
 
@@ -130,9 +148,13 @@
 | EDA units | `pytest tests/test_analysis.py` | pass — 25 cases incl. empty-frame guards |
 | EDA output | `python -m fooddelivery.cli eda` | pass — 16 tables, 10 figures, report written |
 | EDA notebook | `pytest --nbmake notebooks/03_eda.ipynb --no-cov` | pass — 21 cells execute end to end |
-| Static typing | `mypy` | pass — 0 errors across 45 modules |
-| Full suite | `pytest` | pass — 101 tests, 95.83% line coverage (gate 90%) |
-| Notebook execution | `pytest --nbmake notebooks --no-cov` | pass — 2/2 execute end to end |
+| Insight units | `pytest tests/test_insights.py` | pass — 9 cases incl. ranking, cost, rejection and stale input |
+| Insight output | `python -m fooddelivery.cli insights` | pass — 6 ranked + 1 rejected, 6/6 reconciliation |
+| Stale-EDA guard | `pytest tests/test_insights.py -k stale` | pass — `InsightError` on mismatched metrics |
+| Insight notebook | `pytest --nbmake notebooks/04_insights.ipynb --no-cov` | pass — 11 cells execute end to end |
+| Static typing | `mypy` | pass — 0 errors across 51 modules |
+| Full suite | `pytest` | pass — 135 tests, 96.64% line coverage (gate 90%) |
+| Notebook execution | `pytest --nbmake notebooks --no-cov` | pass — 4/4 execute end to end |
 | Parquet contract | `clean` → `data/processed/*.parquet` | pass — dtypes preserved (`Int64`, `boolean`, `datetime64[ns]`) |
 | Quarantine contract | `clean` → `validate_quarantine` | pass — 677 rows, required keys non-null, reasons closed |
 | CI | `.github/workflows/ci.yml` | ruff + mypy + pytest + pipeline smoke on Python 3.11 and 3.12 |
@@ -141,8 +163,7 @@
 
 1. Absolute levels are simulation assumptions, not measurements; documented in
    `DATA_GENERATION.md` §3.
-2. Phase 3 findings recover a modelled causal structure; the real-data benchmark is
-   scheduled for Phase 3 and not yet executed.
+2. Findings recover a modelled causal structure; no external validation has been run.
 3. No `Pending`/`In Progress` order state, no refunds table, no line items.
 4. Timestamps are naive local time; no DST or multi-timezone handling.
 5. Cleaning removes 1,577 of 45,900 raw rows: 900 duplicates and 677 quarantined
@@ -150,6 +171,10 @@
 6. Two source defects are lossy by construction (second-less timestamps, rounded
    distances), so exact row-level equality with the truth cannot reach 100%.
 7. Blank ratings cannot be distinguished from non-response; they stay missing.
+8. Insight costs are exposure bounds, not causal estimates; the populations overlap and
+   must not be summed.
+9. The rider-supply null reflects the static index in this simulation; it argues against
+   reallocating on that index, not against managing supply with better data.
 
 ## 7. Phase 3 outcomes
 
@@ -170,30 +195,48 @@ kitchen 49.9% of mean total time versus last mile 36.4%; demand peaks at 20:00;
 on-time mean rating 4.37 versus 4.00 late (+0.38, d = 0.76, 95% CI 0.36–0.39);
 9.1% of orders never completed; slowest zone Andheri West (35.8% late).
 
-## 8. Phase 4 objectives
+## 8. Phase 4 outcomes
 
-1. Turn the measurements into 5–10 ranked, decision-relevant insights, each with its
-   evidence, affected population and operational recommendation.
-2. Quantify the cost of lateness (orders at risk, rating impact), not only its rate.
-3. Separate kitchen-side from last-mile drivers and size each contribution.
-4. Test the zone supply-gap hypothesis with the demand-weight and supply-index fields.
-5. Publish `reports/business_insights/` and `notebooks/04_insights.ipynb`.
-6. Keep every number traceable to `reports/eda/eda_metrics.json`.
+Delivered in `src/fooddelivery/insights/` (5 modules), `reports/business_insights/` and
+`notebooks/04_insights.ipynb`:
 
-**Entry conditions met:** EDA metrics complete, figures reproducible, effect sizes and
-intervals published, notebook executed in CI.
+| # | Objective | Result |
+| --- | --- | --- |
+| 1 | 5–10 ranked insights with evidence, population and recommendation | 6 ranked actions plus 1 rejected hypothesis |
+| 2 | Quantify cost, not only rate | revenue exposed, excess late minutes, rating-lift counterfactual |
+| 3 | Separate kitchen from last-mile | kitchen prep 22.4 vs 15.7 min; 77.7% of late orders above the on-time median |
+| 4 | Test the zone supply-gap hypothesis | rejected: rho = 0.01; 31.2% vs 31.5% |
+| 5 | Publish artefacts and notebook | `insights.{md,json,csv}`; 11-cell notebook |
+| 6 | Keep every number traceable to the EDA | 6/6 reconciliation checks; stale metrics raise `InsightError` |
 
-## 9. How to resume
+Measured: 10,676 rated late orders show a 0.38-star gap (d = 0.76; +0.12 counterfactual
+lift); kitchen time is the largest recoverable delay (9,825 orders); 52.3% of peak-window
+orders are late versus 23.9% off-peak; bad weather or jam is 43.9% versus 26.1%; 10 of 60
+restaurants carry 37.5% of late orders; 9.1% of orders never arrive, with rider
+availability the largest recorded reason (18.3%).
+
+## 9. Phase 5 objectives
+
+1. Build the Streamlit dashboard over the processed snapshot and the published artefacts.
+2. Give every chart a definition, a filter and a link back to its metric.
+3. Harden operations: structured run logs, failure injection and a documented backfill story.
+4. Keep the Phase 4 catalogue and EDA reproducible from a clean checkout in CI.
+
+**Entry conditions met:** insight catalogue reconciled 6/6, notebook executing, 135 tests
+at 96.64% coverage, ruff and mypy clean.
+
+## 10. How to resume
 
 ```bash
 source .venv/Scripts/activate
 python -m fooddelivery.cli generate      # rebuild raw + truth if needed (deterministic)
 python -m fooddelivery.cli clean         # rebuild processed + Phase 2 reports
 python -m fooddelivery.cli eda           # rebuild EDA tables, figures and report
-python -m pytest                         # confirm the gate is green (126 tests, 90% coverage)
+python -m fooddelivery.cli insights      # rebuild the ranked catalogue (reconciles with EDA)
+python -m pytest                         # confirm the gate is green (135 tests, 90% coverage)
 ```
 
-Then start Phase 4 at objective 1. Do not re-derive the schema or regenerate the
+Then start Phase 5 at objective 1. Do not re-derive the schema or regenerate the
 contract — `config/schema.yaml` is authoritative. Do not re-clean or re-profile inside
-analysis code: `data/processed/` and `reports/eda/eda_metrics.json` are the inputs, and
-`data/processed/orders_quarantined.csv` is the documented exclusion.
+analysis or insight code: `data/processed/` and `reports/eda/eda_metrics.json` are the
+inputs, and `data/processed/orders_quarantined.csv` is the documented exclusion.

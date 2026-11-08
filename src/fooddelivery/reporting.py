@@ -395,3 +395,8 @@ def render_eda_report(
         "",
     ]
     return "\n".join(lines).rstrip() + "\n"
+
+
+# Public alias so other report modules can render tables without importing a private
+# helper (the insights report reuses the same escaping and formatting rules).
+markdown_table = _table

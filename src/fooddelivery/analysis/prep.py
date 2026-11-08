@@ -34,6 +34,7 @@ _REQUIRED_ORDER_COLUMNS = (
     "late_by_min",
     "total_time_min",
     "preparation_time_min",
+    "prep_share_pct",
     "last_mile_time_min",
     "promised_eta_min",
     "customer_rating",

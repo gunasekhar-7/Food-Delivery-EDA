@@ -3,8 +3,9 @@
 An end-to-end analytics platform that turns raw, messy food-delivery order data into a
 validated warehouse, evidence-based business insights and an interactive dashboard.
 
-**Status: Phase 3 of 6 complete** — project foundation, dataset engineering, a measured
-cleaning pipeline (raw → validated warehouse) and an evidence-based EDA.
+**Status: Phase 4 of 6 complete** — project foundation, dataset engineering, a measured
+cleaning pipeline (raw → validated warehouse), an evidence-based EDA and a ranked insight
+catalogue that reconciles with it.
 
 > ### Data disclosure
 > The dataset in this repository is **simulated**. It is produced by this project's own
@@ -67,7 +68,9 @@ cleaning  ──► processed           validated business tables + metrics     
       ▼
 validation                        schema contract + domain rules           (complete)
       ▼
-analysis  ──► marts               KPIs, time, restaurant, geo, ops        (Phase 3/4)
+analysis  ──► marts               KPIs, time, restaurant, geo, ops        (Phase 3)
+      ▼
+insights  ──► catalogue           ranked actions, costs, recommendations  (Phase 4)
       ▼
 dashboard                         Streamlit presentation layer             (Phase 5)
 ```
@@ -81,7 +84,7 @@ the generated data dictionary and the tests, so documentation cannot drift from 
 config/        settings.yaml · schema.yaml · generation.yaml
 data/          raw/ · reference/ · staging/ · processed/ · sample/   (only sample/ is committed)
 docs/          requirements · data model · dictionary · generation · cleaning · state · adr/
-notebooks/     01_data_profiling · 02_data_cleaning · 03 EDA                (Phases 2–3)
+notebooks/     01_data_profiling · 02_data_cleaning · 03_eda · 04_insights   (Phases 2–4)
 src/fooddelivery/
   config.py logging_config.py io_utils.py docs_builder.py reporting.py cli.py
   generation/  dimensions.py model.py issues.py build.py
@@ -92,6 +95,7 @@ src/fooddelivery/
   profiling/   profile.py
   analysis/    prep stats performance temporal restaurants geography
                operations satisfaction figures eda                       (Phase 3)
+  insights/    models costing catalog reporting pipeline                 (Phase 4)
   visualization/                                                        (Phase 5)
 reports/       figures/ · quality/ · cleaning_log/ · business_insights/ · logs/
 tests/         generation · schema · defect recovery · cleaning · profiling · analysis · layout
@@ -118,7 +122,8 @@ python -m fooddelivery.cli profile      # profiles the raw snapshot and detects 
 python -m fooddelivery.cli clean        # cleans, validates and writes reports
 python -m fooddelivery.cli docs         # regenerates docs/DATA_DICTIONARY.md
 python -m fooddelivery.cli eda          # writes reports/eda/ and reports/figures/
-python -m pytest                        # 126 tests, 96.6% coverage gate
+python -m fooddelivery.cli insights     # writes reports/business_insights/
+python -m pytest                        # 135 tests, 96.6% coverage gate
 ```
 
 The build is deterministic: the same seed and configuration produce byte-identical CSVs.
@@ -199,6 +204,40 @@ Measured from the committed seed (`42`), so these regenerate exactly:
 Every number is produced by `src/fooddelivery/analysis/`; the notebook only calls that
 layer, and the report is assembled from the same tables as the metrics JSON.
 
+## Phase 4 deliverables
+
+| Deliverable | Location |
+| --- | --- |
+| Ranked insight report (6 actions + 1 rejected hypothesis) | `reports/business_insights/insights.md` |
+| Machine-readable catalogue + reconciliation | `reports/business_insights/insights.json` |
+| One row per insight | `reports/business_insights/insights.csv` |
+| Insight layer (models, cost model, catalogue, renderer, pipeline) | `src/fooddelivery/insights/` |
+| Insights methodology | [`docs/INSIGHTS_METHODOLOGY.md`](docs/INSIGHTS_METHODOLOGY.md) |
+| Insights notebook | `notebooks/04_insights.ipynb` |
+
+### What the insights found
+
+Measured from the same snapshot as the EDA. `insights` refuses to publish unless its
+headline metrics reconcile with `reports/eda/eda_metrics.json` (6/6 in this run).
+
+| Rank | Insight | Affected orders | Revenue exposed (upper bound) | Measured contrast |
+| ---: | --- | ---: | ---: | --- |
+| 1 | Lateness costs 0.38 stars, concentrated in the worst tail | 10,676 | ₹5,091,491 | 4.37 on time vs 4.00 late (d = 0.76); 30+ min band 2.16 stars |
+| 2 | The kitchen, not the road, is the largest recoverable delay | 9,825 | ₹4,685,641 | prep median 22.4 vs 15.7 min; 55.7% of late-order time |
+| 3 | Lateness is a peak-window problem | 5,548 | ₹2,645,897 | 52.3% late 19:00–21:59 vs 23.9% outside (95% CI 51.4–53.3) |
+| 4 | Weather and traffic worsen lateness, but are not the main driver | 5,240 | ₹2,499,008 | 43.9% vs 26.1%; jam 55.3% vs low traffic 18.3% |
+| 5 | Ten restaurants carry a disproportionate share of late orders | 4,740 | ₹2,260,553 | 37.5% of late orders from 10 of 60 restaurants; 34.6% vs 29.7% |
+| 6 | Rider availability is the largest single reason orders never arrive | 4,019 | ₹1,916,701 | 9.1% non-delivered; top recorded reason 18.3% |
+
+**A hypothesis that did not hold:** the static rider-supply index has no rank association
+with the zone late rate (rho = 0.01; below-median zones 31.2% late vs 31.5% elsewhere).
+It is published separately rather than ranked, so it cannot justify a costly rider
+reallocation.
+
+Costs are **not additive**: the six populations overlap, so summing revenue exposed would
+double-count orders. Revenue exposed is affected orders × ₹476.91 delivered AOV — an upper
+bound, not a loss forecast. Refunds, churn, LTV and rider cost are explicitly out of scope.
+
 ## Engineering quality gates
 
 A report only counts if a gate reproduces it. CI
@@ -208,10 +247,10 @@ and fails on any regression:
 | Gate | Command | Threshold (measured) |
 | --- | --- | --- |
 | Lint | `ruff check src tests` | 0 findings |
-| Static typing | `mypy` | 0 errors across 34 modules |
-| Tests | `pytest` | 126 tests, **96.59%** line coverage, `fail_under = 90` |
-| Pipeline smoke | `generate → verify → profile → clean` | exit 0, contract 6/6 PASS, rules 4/4 PASS |
-| Notebooks | `pytest --nbmake notebooks` | 2/2 execute top to bottom |
+| Static typing | `mypy` | 0 errors across 51 modules |
+| Tests | `pytest` | 135 tests, **96.64%** line coverage, `fail_under = 90` |
+| Pipeline smoke | `generate → verify → profile → clean → eda → insights` | exit 0, contract 6/6 PASS, rules 4/4 PASS, reconciliation 6/6 |
+| Notebooks | `pytest --nbmake notebooks` | 4/4 execute top to bottom |
 | Raw integrity | `fooddelivery verify` | SHA-256 and row count match for 6/6 tables |
 
 Four properties are enforced in code rather than promised in prose:
@@ -254,11 +293,11 @@ an exact row count, so cleaning effectiveness is measurable rather than asserted
 | 1 | Foundation, schema contract, dataset engineering | **complete** |
 | 2 | Profiling, reusable cleaning pipeline, cleaning log, before/after QA | **complete** |
 | 3 | EDA across performance, time, restaurant, geography, operations, satisfaction | **complete** |
-| 4 | 5–10 evidence-based insights and recommendations | next |
-| 5 | Streamlit dashboard + engineering hardening | planned |
+| 4 | 5–10 evidence-based insights and recommendations | **complete** |
+| 5 | Streamlit dashboard + engineering hardening | next |
 | 6 | Testing, documentation, resume package | planned |
 
-## Limitations (Phases 1–2)
+## Limitations (Phases 1–4)
 
 - The dataset is simulated; absolute levels are assumptions, not measurements.
 - Timestamps are naive local time (IST). Timezone handling is out of scope and documented.
@@ -275,6 +314,10 @@ an exact row count, so cleaning effectiveness is measurable rather than asserted
   conditions, not measured ones.
 - Lateness is measured against the generator's padded ETA (1.12×), so absolute late
   rates reflect that modelling assumption.
+- Insight costs are exposure bounds, not causal estimates; the populations overlap and
+  must not be summed.
+- The rider-supply null is a negative result inside the simulation; it argues against
+  reallocating on that static index, not against managing supply with better data.
 
 ## License
 

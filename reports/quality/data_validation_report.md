@@ -1,6 +1,6 @@
 # Data Validation Report
 
-**Generated:** 2026-11-07T19:09:57Z  
+**Generated:** 2026-11-08T16:16:08Z  
 **Schema contract:** PASS  
 **Domain rules:** PASS
 

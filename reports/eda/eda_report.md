@@ -1,6 +1,6 @@
 # Exploratory Data Analysis
 
-**Generated:** 2026-11-07T19:10:02Z  
+**Generated:** 2026-11-08T16:16:17Z  
 **Input:** `data/processed/` (the validated snapshot from Phase 2)
 
 ## Dataset
