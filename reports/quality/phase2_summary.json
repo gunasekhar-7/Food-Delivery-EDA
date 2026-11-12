@@ -48,7 +48,7 @@
     "rows": 44323,
     "rows_with_a_documented_flag": 22998
   },
-  "generated_at": "2026-11-08T16:16:08Z",
+  "generated_at": "2026-11-12T08:21:03Z",
   "recovery": [
     {
       "column": "customer_id",
@@ -391,7 +391,7 @@
       "table": "orders"
     },
     {
-      "after_metric": "45,000 rows, 0 duplicate order keys, 582 value conflicts logged",
+      "after_metric": "45,000 rows, 0 duplicate order keys, 377 value conflicts logged",
       "before_metric": "45,770 rows, 770 duplicate order keys",
       "columns": "order_id, total_amount",
       "issue": "Duplicate order keys reappear with conflicting field values",
@@ -615,7 +615,7 @@
   "summary": {
     "contract_ok": true,
     "contract_problems": {},
-    "generated_at": "2026-11-08T16:16:08Z",
+    "generated_at": "2026-11-12T08:21:03Z",
     "input_sha256": {
       "calendar": "ac10b36d9f05f6296b94876a90426ebc1fb3a8f45d30cfd7d2193e5879f42898",
       "customers": "36e748e9a5b9bd8f653e80f2bc0645c3b36954fecb0bdd5476e060de4b15a030",

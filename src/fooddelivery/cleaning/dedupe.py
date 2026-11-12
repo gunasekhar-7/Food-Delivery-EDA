@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import pandas as pd
 
+from fooddelivery.cleaning.money import to_numeric_amount
 from fooddelivery.cleaning.records import CleaningRecord
 
 
@@ -54,11 +55,12 @@ def drop_conflicting_duplicates(
     if removed and all(column in orders.columns for column in columns):
         first = orders.loc[~duplicated].set_index("order_id")
         repeats = orders.loc[duplicated].set_index("order_id")
-        shared = first.index.intersection(repeats.index)
         for column in columns:
-            left = pd.to_numeric(first.loc[shared, column], errors="coerce")
-            right = pd.to_numeric(repeats.loc[shared, column], errors="coerce")
-            conflicts += int((left.round(2) != right.round(2)).sum())
+            # Map from unique first occurrences so 3+ copies of an order_id align cleanly.
+            left = to_numeric_amount(first[column]).round(2).reindex(repeats.index)
+            right = to_numeric_amount(repeats[column]).round(2)
+            mismatch = left.ne(right) & ~(left.isna() & right.isna())
+            conflicts += int(mismatch.sum())
 
     frame = orders.loc[~duplicated].reset_index(drop=True)
     record = CleaningRecord(

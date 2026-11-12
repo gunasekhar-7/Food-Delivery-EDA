@@ -53,7 +53,7 @@ Every transformation applied to the raw snapshot, in execution order. The machin
 **Why:** One row per order is the declared grain. Keeping the first record is the only deterministic rule the source supports.
 
 **Before:** 45,770 rows, 770 duplicate order keys  
-**After:** 45,000 rows, 0 duplicate order keys, 582 value conflicts logged
+**After:** 45,000 rows, 0 duplicate order keys, 377 value conflicts logged
 
 ### C04 — order_placed_at mixes four timestamp formats across the export
 

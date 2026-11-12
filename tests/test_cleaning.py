@@ -9,6 +9,7 @@ are checked together, against the ground truth.
 from __future__ import annotations
 
 from dataclasses import replace
+from pathlib import Path
 
 import numpy as np
 import pandas as pd
@@ -22,7 +23,11 @@ from fooddelivery.cleaning.categories import (
 from fooddelivery.cleaning.dedupe import drop_conflicting_duplicates, drop_exact_duplicates
 from fooddelivery.cleaning.distance import impute_distances_geometrically, parse_distance_values
 from fooddelivery.cleaning.dtypes import enforce_dtypes
-from fooddelivery.cleaning.durations import apply_duration_bounds, recompute_durations
+from fooddelivery.cleaning.durations import (
+    apply_duration_bounds,
+    check_duration_consistency,
+    recompute_durations,
+)
 from fooddelivery.cleaning.features import add_derived_fields
 from fooddelivery.cleaning.identifiers import normalise_order_id
 from fooddelivery.cleaning.missing import apply_rating_policy, apply_rider_policy
@@ -31,7 +36,7 @@ from fooddelivery.cleaning.pipeline import measure_recovery, run_cleaning
 from fooddelivery.cleaning.quarantine import split_quarantine
 from fooddelivery.cleaning.records import write_cleaning_log
 from fooddelivery.cleaning.timestamps import fix_temporal_causality, normalise_timestamps
-from fooddelivery.config import load_cleaning_config, load_settings
+from fooddelivery.config import Settings, load_cleaning_config, load_settings
 from fooddelivery.generation.build import BuildResult
 
 
@@ -72,6 +77,25 @@ def test_conflicting_duplicates_keep_the_first_occurrence() -> None:
     assert len(result) == 1
     assert float(result["total_amount"].iloc[0]) == 100.0
     assert "1 value conflicts logged" in records[0].after_metric
+
+
+def test_conflicting_duplicates_handle_triplicates_and_currency_strings() -> None:
+    frame = pd.DataFrame(
+        {
+            "order_id": ["A", "A", "A", "B", "B"],
+            "total_amount": ["₹1,234.50", "₹1,234.50", "₹999.00", "₹500.00", "₹500.00"],
+        }
+    )
+    result, records = drop_conflicting_duplicates(frame)
+    assert list(result["order_id"]) == ["A", "B"]
+    assert "1 value conflicts logged" in records[0].after_metric
+
+
+def test_duration_consistency_handles_missing_stage_columns() -> None:
+    frame = pd.DataFrame({"total_time_min": [20.0, 30.0]})
+    checked, records = check_duration_consistency(frame)
+    assert list(checked["duration_inconsistent"]) == [False, False]
+    assert records[0].rows_affected == 0
 
 
 def test_timestamp_formats_parse_and_flag_minute_precision() -> None:
@@ -294,7 +318,7 @@ def test_measure_recovery_separates_flagged_rows() -> None:
     assert row["matched_excluding_flagged"] == 1
 
 
-def test_cleaning_log_is_written_as_csv(tmp_path) -> None:
+def test_cleaning_log_is_written_as_csv(tmp_path: Path) -> None:
     frame = pd.DataFrame({"order_id": ["A", "A"]})
     _, records = drop_exact_duplicates(frame)
     path = write_cleaning_log(records, tmp_path / "log.csv")
@@ -303,7 +327,7 @@ def test_cleaning_log_is_written_as_csv(tmp_path) -> None:
     assert int(written["rows_removed"].iloc[0]) == 1
 
 
-def _local_settings(build: BuildResult):
+def _local_settings(build: BuildResult) -> Settings:
     """Point the reference path at the temporary build's ground truth."""
     settings = load_settings()
     return replace(

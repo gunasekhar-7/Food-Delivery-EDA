@@ -121,6 +121,9 @@ class RunManifest:
     parameters: dict[str, Any] = field(default_factory=dict)
     outputs: dict[str, Any] = field(default_factory=dict)
     notes: list[str] = field(default_factory=list)
+    status: str = "ok"
+    exit_code: int = 0
+    error: str | None = None
     started_at: str = field(default_factory=utc_now)
 
     def finish(self) -> dict[str, Any]:
@@ -134,6 +137,9 @@ class RunManifest:
             "parameters": self.parameters,
             "outputs": self.outputs,
             "notes": self.notes,
+            "status": self.status,
+            "exit_code": self.exit_code,
+            "error": self.error,
             "environment": {
                 "python": sys.version.split()[0],
                 "pandas": pd.__version__,
@@ -143,5 +149,10 @@ class RunManifest:
 
     def write(self, log_dir: Path, label: str) -> Path:
         """Persist the manifest next to the run logs."""
-        stamp = datetime.now().strftime("%Y%m%dT%H%M%S")
-        return write_json(self.finish(), log_dir / f"run_{stamp}_{label}.json")
+        stamp = datetime.now().strftime("%Y%m%dT%H%M%S_%f")
+        target = log_dir / f"run_{stamp}_{label}.json"
+        counter = 1
+        while target.exists():
+            target = log_dir / f"run_{stamp}_{counter:02d}_{label}.json"
+            counter += 1
+        return write_json(self.finish(), target)

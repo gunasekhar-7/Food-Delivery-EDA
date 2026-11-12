@@ -33,8 +33,10 @@ Adopt **Option F**, with a real-data benchmark scheduled for Phase 3:
    restaurants, 12 zones across 3 cities, 200 riders, 9,000 customers.
 2. Inject 12 documented defect classes with an exact audit count per class.
 3. Write the ground truth alongside the dirty export so cleaning is measurable.
-4. In Phase 3, benchmark the delay structure against the real 45,593-row Zomato operations
-   dataset (Option B) through a source adapter, without forking the pipeline.
+4. In Phase 3, benchmark the delay structure against the real Zomato operations
+   dataset (Option B) through a source adapter, without forking the pipeline
+   *(implemented in `src/fooddelivery/benchmark.py` via `python -m fooddelivery.cli benchmark`,
+   evaluating 38,964 public rows in `reports/benchmark/zomato_benchmark.md`)*.
 
 ## Rationale
 

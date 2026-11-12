@@ -3,9 +3,9 @@
 > Single source of truth for where the project stands. Updated at every phase
 > transition. Later phases read this file instead of redesigning completed work.
 
-**Last updated:** 2026-11-08
+**Last updated:** 2026-11-12
 **Current phase:** 6 — complete
-**Engineering gates:** ruff · mypy (0 errors, 59 modules) · 161 tests at 92.09% (gate 90%) · CI on 3.11/3.12
+**Engineering gates:** ruff · mypy (0 errors, 78 modules) · 186 tests at 95.76% (gate 90%) · CI on 3.11/3.12
 **Next phase:** none — the project is complete; operate from the runbook and resume package
 
 ---
@@ -82,7 +82,7 @@
 
 | # | Deliverable | Path | Verified |
 | --- | --- | --- | --- |
-| 1 | Streamlit dashboard (4 tabs, filters, insight detail) | `src/fooddelivery/visualization/app.py` | yes — 13 tests incl. AppTest render |
+| 1 | Streamlit dashboard (4 tabs, filters, insight detail) | `src/fooddelivery/visualization/app.py` | yes — 16 tests incl. AppTest and in-process render |
 | 2 | Data and chart layer | `src/fooddelivery/visualization/data.py`, `charts.py` | yes — unit-tested |
 | 3 | Launch command and path overrides | `src/fooddelivery/visualization/launch.py`, `cli.py` | yes — command/env test |
 | 4 | Theme | `.streamlit/config.toml` | yes — served in preview |
@@ -93,12 +93,12 @@
 
 | # | Deliverable | Path | Verified |
 | --- | --- | --- | --- |
-| 1 | Failure-injection checkpoints | `src/fooddelivery/faults.py`, `cleaning/pipeline.py` | yes — 5 checkpoints; 8 operations tests |
+| 1 | Failure-injection checkpoints | `src/fooddelivery/faults.py`, `cleaning/pipeline.py` | yes — 5 checkpoints; 15 operations tests |
 | 2 | Staged backfill + atomic swap + backup | `src/fooddelivery/backfill.py` | yes — swap, backup, discard and failure drills |
 | 3 | Documentation audit + report | `src/fooddelivery/audit.py`, `docs/DOCUMENTATION_AUDIT.md` | yes — 5/5 structural checks |
 | 4 | Operations runbook | `docs/OPERATIONS.md` | yes — guarantees, drills, rollback, limits |
 | 5 | CLI integration | `src/fooddelivery/cli.py` | yes — `backfill`, `audit`, `clean --fail-at`, exit 3 |
-| 6 | Operations and documentation tests | `tests/test_operations.py`, `tests/test_documentation.py` | yes — 11 cases |
+| 6 | Operations and documentation tests | `tests/test_operations.py`, `tests/test_documentation.py` | yes — 16 cases |
 | 7 | Full-scale backfill/rollback validation | `docs/OPERATIONAL_VALIDATION.md` | yes — 14/14 files byte-identical; forced report failure 15/15 restore |
 
 ## 3. Dataset and schema facts
@@ -187,15 +187,15 @@
 | Insight output | `python -m fooddelivery.cli insights` | pass — 6 ranked + 1 rejected, 6/6 reconciliation |
 | Stale-EDA guard | `pytest tests/test_insights.py -k stale` | pass — `InsightError` on mismatched metrics |
 | Insight notebook | `pytest --nbmake notebooks/04_insights.ipynb --no-cov` | pass — 11 cells execute end to end |
-| Dashboard units | `pytest tests/test_dashboard.py` | pass — 13 cases incl. AppTest render |
+| Dashboard units | `pytest tests/test_dashboard.py` | pass — 16 cases incl. AppTest and in-process render |
 | Dashboard CLI | `pytest tests/test_cli.py -k dashboard` | pass — command and environment built |
 | Dashboard health | `streamlit run …` → `/_stcore/health` | pass — HTTP 200 `ok` on 127.0.0.1:8501 |
-| Failure drills | `pytest tests/test_operations.py` | pass — 8 cases: checkpoints, no partial publish, backfill swap/backup/failure, post-swap report failure restorable |
+| Failure drills | `pytest tests/test_operations.py` | pass — 15 cases: checkpoints, no partial publish, backfill swap/backup/failure, transactional report rollback, lock and retention |
 | Documentation audit | `python -m fooddelivery.cli audit` | pass — 5/5 checks, report written |
 | Backfill | `python -m fooddelivery.cli backfill --no-backup` | pass — staged rebuild, swap, no residual backup |
-| Full-scale drill | copy of `data/processed` → `backfill_processed` | pass — 44,323 orders, 14/14 files byte-identical, 13.007 s backfill, 0.001 s rollback; forced report failure restored 15/15 files in 0.002 s |
-| Full suite | `pytest` | pass — 161 tests, 92.09% line coverage (gate 90%) |
-| Static typing | `mypy` | pass — 0 errors across 59 modules |
+| Full-scale drill | copy of `data/processed` → `backfill_processed` | pass — 44,323 orders, 14/14 files byte-identical, 13.007 s backfill, 0.001 s rollback; forced report failure restored 15/15 files in 0.002 s; post-remediation lock/retention drill 9.453 s, 14/14, 2 pruned, sentinel retained |
+| Full suite | `pytest` | pass — 186 tests, 95.76% line coverage (gate 90%) |
+| Static typing | `mypy` | pass — 0 errors across 78 modules |
 | Notebook execution | `pytest --nbmake notebooks --no-cov` | pass — 4/4 execute end to end |
 | Parquet contract | `clean` → `data/processed/*.parquet` | pass — dtypes preserved (`Int64`, `boolean`, `datetime64[ns]`) |
 | Quarantine contract | `clean` → `validate_quarantine` | pass — 677 rows, required keys non-null, reasons closed |
@@ -223,14 +223,11 @@
     viewport lays it out identically.
 12. A plain `clean` interrupted between table writes can leave a mixed snapshot; use
     `backfill` for production-like rebuilds.
-13. There is no cross-host lock; concurrent `clean` or `backfill` runs can race.
-14. Failure injection covers cleaning only, and post-swap report publication is per-file.
-    Backups are retained and not pruned automatically.
-12. A plain `clean` interrupted between table writes can leave a mixed snapshot; use
-    `backfill` for production-like rebuilds.
-13. There is no cross-host lock; concurrent `clean` or `backfill` runs can race.
-14. Failure injection covers cleaning only, and post-swap report publication is per-file.
-    Backups are retained and not pruned automatically.
+13. CLI `clean` and `backfill` share an OS-level lock on the local filesystem; direct
+    library calls are not locked, and network filesystems may not honor the lock.
+14. Failure injection covers cleaning only, and post-swap report publication rolls back
+    the managed set on failure rather than replacing a whole directory atomically.
+    Backups are pruned to the five newest by default.
 
 ## 7. Phase 3 outcomes
 
@@ -301,7 +298,7 @@ Delivered in `src/fooddelivery/{faults,backfill,audit}.py`, `docs/OPERATIONS.md`
 | 3 | Prove the guarantees | 8 drills: no snapshot before write, whole files after the first table, live data preserved on failure, backup kept/discarded, post-swap report failure restorable |
 | 4 | Audit every document against the code | 5/5 checks: required docs, README commands (AST), current status, stale markers, links |
 | 5 | Package the resume artefacts | README phase tables, architecture, measured results, runbook and reproducible commands |
-| 6 | Final gate | 161 tests at 92.09%, ruff 0, mypy 0 across 59 modules, notebooks 4/4, dashboard AppTest |
+| 6 | Final gate | 186 tests at 95.76%, ruff 0, mypy 0 across 78 modules, notebooks 4/4, dashboard AppTest + in-process render |
 
 Operational evidence: `clean --fail-at before_write` exits 3 and leaves no snapshot;
 `after_first_table` leaves a readable orders CSV + Parquet, no `.tmp` files and no later
@@ -326,7 +323,8 @@ python -m fooddelivery.cli eda           # rebuild EDA tables, figures and repor
 python -m fooddelivery.cli insights      # rebuild the ranked catalogue (reconciles with EDA)
 python -m fooddelivery.cli backfill      # staged rebuild + swap; keep the previous snapshot
 python -m fooddelivery.cli audit         # structural documentation audit (5 checks)
-python -m pytest                         # confirm the gate is green (161 tests, 90% coverage)
+python -m fooddelivery.cli benchmark     # real 38,964-row Zomato dataset benchmark
+python -m pytest                         # confirm the gate is green (186 tests, 90% coverage)
 python -m fooddelivery.cli dashboard     # serve on http://localhost:8501
 ```
 

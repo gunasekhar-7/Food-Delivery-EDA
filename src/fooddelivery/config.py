@@ -36,6 +36,8 @@ def project_root() -> Path:
     """Return the repository root, honouring the ``FOODDELIVERY_ROOT`` override."""
     override = os.environ.get(_ENV_ROOT)
     root = Path(override).resolve() if override else _DEFAULT_ROOT
+    if not override and not (root / "config").is_dir() and (Path.cwd() / "config").is_dir():
+        root = Path.cwd().resolve()
     if not (root / "config").is_dir():
         raise ConfigError(
             f"Could not locate the project config directory under {root!r}. "

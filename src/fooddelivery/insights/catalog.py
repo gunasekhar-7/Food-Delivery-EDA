@@ -192,7 +192,7 @@ def rating_insight(evidence: Evidence) -> Insight:
     )
     return Insight(
         insight_id="IN03",
-        title="Lateness costs 0.38 stars, concentrated in the worst tail",
+        title=f"Lateness costs {_num(mean_diff, 2)} stars, concentrated in the worst tail",
         finding=finding,
         evidence=[
             f"Rated late orders: {affected:,}; mean {_num(mean_late, 2)} vs "

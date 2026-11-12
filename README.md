@@ -18,8 +18,10 @@ hardened operations: staged backfills, failure-injection drills and a documentat
 > for the evaluation that led here and
 > [`docs/DATA_GENERATION.md`](docs/DATA_GENERATION.md) for the model itself.
 >
-> Findings produced from this dataset are recoveries of a modelled process, not claims
-> about a real market.
+> Findings produced from the synthetic tables are recoveries of a modelled process, not
+> claims about a real market. To ground the delay model in real data without dropping the
+> missing fields, `python -m fooddelivery.cli benchmark` also benchmarks the delay structure
+> against the real **38,964-row Zomato Delivery Operations** public dataset (`reports/benchmark/zomato_benchmark.md`).
 
 ---
 
@@ -125,10 +127,11 @@ python -m fooddelivery.cli clean        # cleans, validates and writes reports
 python -m fooddelivery.cli docs         # regenerates docs/DATA_DICTIONARY.md
 python -m fooddelivery.cli eda          # writes reports/eda/ and reports/figures/
 python -m fooddelivery.cli insights     # writes reports/business_insights/
+python -m fooddelivery.cli benchmark    # benchmarks against real 38,964-row Zomato data
 python -m fooddelivery.cli backfill     # staged rebuild, atomic swap, rollback backup
 python -m fooddelivery.cli audit        # structural documentation audit
 python -m fooddelivery.cli dashboard    # serves the dashboard on http://localhost:8501
-python -m pytest                        # 161 tests, 92.1% coverage gate
+python -m pytest                        # 186 tests, 95.76% coverage gate
 ```
 
 The build is deterministic: the same seed and configuration produce byte-identical CSVs.
@@ -209,6 +212,26 @@ Measured from the committed seed (`42`), so these regenerate exactly:
 Every number is produced by `src/fooddelivery/analysis/`; the notebook only calls that
 layer, and the report is assembled from the same tables as the metrics JSON.
 
+### Real public dataset benchmark (Zomato Delivery Operations)
+
+Benchmarked directly via `python -m fooddelivery.cli benchmark` against **38,964 real Indian
+food-delivery orders** from the public Zomato Delivery Operations dataset
+(`reports/benchmark/zomato_benchmark.md`):
+
+| Metric | Real Zomato (38,964 rows) | Cleaned Platform (Delivered) |
+| --- | ---: | ---: |
+| Median delivery time | **26.00 min** (p90: 40.00 min) | 31.93 min (p90: 55.99 min) |
+| Median trip distance | 9.22 km | 1.69 km |
+| Traffic escalation (`Jam / Low`) | **1.46x** (31.44 vs 21.50 min) | 1.24x |
+| Adverse weather vs clear/sunny | **+5.22 min** | +0.66 min |
+| Festival delta | **+19.27 min** | -0.66 min |
+| Distance-time correlation (Spearman) | **0.321** | 0.555 |
+
+The benchmark confirms monotonic traffic escalation (`Low < Medium < High < Jam`) and
+positive distance-duration correlation in both datasets, while highlighting that the
+synthetic generator under-scales festival and severe-weather penalties relative to live
+operations.
+
 ## Phase 4 deliverables
 
 | Deliverable | Location |
@@ -252,7 +275,7 @@ bound, not a loss forecast. Refunds, churn, LTV and rider cost are explicitly ou
 | Launch command | `python -m fooddelivery.cli dashboard` |
 | Theme | `.streamlit/config.toml` |
 | Dashboard methodology | [`docs/DASHBOARD_METHODOLOGY.md`](docs/DASHBOARD_METHODOLOGY.md) |
-| Render tests (13) | `tests/test_dashboard.py` |
+| Render tests (16) | `tests/test_dashboard.py` |
 
 ### What the dashboard shows
 
@@ -276,8 +299,8 @@ the suite fails if any tab stops executing.
 | Documentation audit + generated report | `src/fooddelivery/audit.py`, [`docs/DOCUMENTATION_AUDIT.md`](docs/DOCUMENTATION_AUDIT.md) |
 | Operations runbook | [`docs/OPERATIONS.md`](docs/OPERATIONS.md) |
 | Full-scale backfill and rollback validation | [`docs/OPERATIONAL_VALIDATION.md`](docs/OPERATIONAL_VALIDATION.md) |
-| Drill and backfill tests (8) | `tests/test_operations.py` |
-| Audit tests (3) | `tests/test_documentation.py` |
+| Drill and backfill tests (15) | `tests/test_operations.py` |
+| Audit tests (4) | `tests/test_documentation.py` |
 
 ### What hardening guarantees
 
@@ -298,11 +321,14 @@ the suite fails if any tab stops executing.
 - **Validated at full scale.** A non-destructive drill rebuilt the 44,323-order snapshot
   byte-for-byte in 13.007 s, restored the retained backup exactly in 0.001 s and
   recovered a simulated failed swap. A forced post-swap report failure left the backup
-  intact and restored the prior 15-file snapshot in 0.002 s. See
-  [`docs/OPERATIONAL_VALIDATION.md`](docs/OPERATIONAL_VALIDATION.md).
+  intact and restored the prior 15-file snapshot in 0.002 s. A post-remediation copy
+  drill then rebuilt 14/14 files in 9.453 s with the shared lock and retention enabled:
+  two old backups were pruned, the retained backup held its sentinel, and all 44,323
+  orders matched. See [`docs/OPERATIONAL_VALIDATION.md`](docs/OPERATIONAL_VALIDATION.md).
 
-Operational limits are explicit: there is no cross-host lock, report publication after
-the swap is per-file, and backups are not pruned automatically.
+Operational limits are explicit: CLI `clean` and `backfill` share a local OS-level lock,
+report publication restores the previous managed set if a copy fails, and the five newest
+backups are kept by default. Direct library calls are not locked.
 
 ## Engineering quality gates
 
@@ -313,11 +339,11 @@ and fails on any regression:
 | Gate | Command | Threshold (measured) |
 | --- | --- | --- |
 | Lint | `ruff check src tests` | 0 findings |
-| Static typing | `mypy` | 0 errors across 59 modules |
-| Tests | `pytest` | 161 tests, **92.09%** line coverage, `fail_under = 90` |
-| Dashboard | `pytest tests/test_dashboard.py` | 13 cases incl. an AppTest render of the real app |
-| Operations | `pytest tests/test_operations.py tests/test_documentation.py` | 11 cases: failure drills, post-swap report failure, backfill, docs audit |
-| Pipeline smoke | `generate → verify → profile → clean → eda → insights → backfill → audit` | exit 0, contract 6/6 PASS, rules 4/4 PASS, reconciliation 6/6, audit 5/5 |
+| Static typing | `mypy` | 0 errors across 78 modules (src and tests) |
+| Tests | `pytest` | 186 tests, **95.76%** line coverage, `fail_under = 90` |
+| Dashboard | `pytest tests/test_dashboard.py` | 16 cases incl. AppTest and an in-process render of the real app |
+| Operations | `pytest tests/test_operations.py tests/test_documentation.py` | 15 operations + 4 audit cases: drills, transactional report rollback, lock/retention, docs audit |
+| Pipeline smoke | `generate → verify → profile → clean → backfill → eda → insights → audit` | exit 0, contract 6/6 PASS, rules 4/4 PASS, reconciliation 6/6, audit 5/5 |
 | Notebooks | `pytest --nbmake notebooks` | 4/4 execute top to bottom |
 | Raw integrity | `fooddelivery verify` | SHA-256 and row count match for 6/6 tables |
 
@@ -392,9 +418,11 @@ an exact row count, so cleaning effectiveness is measurable rather than asserted
   replace the insight reconciliation.
 - A plain `clean` interrupted between table writes can leave a mixed snapshot; production
   rebuilds must use `backfill`, which builds and validates in staging before swapping.
-- There is no cross-host lock: two `clean` or `backfill` runs against one directory race.
+- CLI `clean` and `backfill` share a local OS-level lock, so two writers cannot race;
+  direct library calls are not locked and network filesystems may not honor the lock.
 - Failure injection covers the cleaning pipeline only; EDA and insights fail closed by
-  validation instead. Report publication after a backfill swap is per-file, not atomic.
+  validation instead. Report publication rolls back the managed set on failure but is not
+  a single atomic directory rename.
 
 ## License
 

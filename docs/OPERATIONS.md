@@ -10,7 +10,7 @@ recovery procedure.
 | --- | --- |
 | Each table file | Written to a sibling temporary file and `os.replace`d, so a reader never sees a half-written CSV or Parquet |
 | A full cleaning run | Validates the contract and rules **before** writing anything |
-| Reports | Written only after the snapshot, but each report file is not part of the snapshot contract |
+| Reports | Staged with the backfill, published only after the snapshot, and rolled back as a managed set if a copy fails |
 | Backfill | Builds a complete replacement in staging, validates it, then swaps directories as a unit |
 
 A failure between the first and last table of a normal `clean` can leave a **mixed**
@@ -52,7 +52,9 @@ Then confirm the scratch directory has no tables and re-run without `--fail-at`.
 
 ## 3. Backfill runbook
 
-Preconditions: `data/raw/` and `data/reference/` are present and verified.
+Preconditions: `data/raw/` and `data/reference/` are present and verified. The CLI
+`clean` and `backfill` commands share a local OS-level lock, so two writers cannot run
+against the same processed snapshot.
 
 ```bash
 # 1. Optional: verify the raw inputs first.
@@ -73,11 +75,12 @@ What happens:
 2. The staged snapshot must pass the contract and all domain rules.
 3. The live directory is renamed to `data/processed.previous-<timestamp>`.
 4. The staged directory is renamed to `data/processed`.
-5. Cleaning reports are copied into `reports/` only after the swap.
+5. Cleaning reports are copied into `reports/` only after the swap; the previous managed
+   report set is restored if a later copy fails.
 
 If step 1–2 fails, the live snapshot is untouched. If the swap fails, the previous
-directory is restored. If report publication fails after the swap, the error names the
-backup directory to roll back from.
+directory is restored. If report publication fails after the swap, the managed report set
+is restored and the error names the backup directory to roll back from.
 
 ### Rollback
 
@@ -88,9 +91,9 @@ python -m fooddelivery.cli eda
 python -m fooddelivery.cli insights
 ```
 
-Backups are kept by default. `backfill --no-backup` deletes the previous directory after
-a successful swap, so there is no rollback copy; use it when disk retention matters more
-than rollback.
+The five newest backups are kept by default; `backfill --keep-backups N` changes the
+bound. `backfill --no-backup` deletes the current previous directory after a successful
+swap, so there is no rollback copy; use it when disk retention matters more than rollback.
 
 ### Validated at full scale
 
@@ -101,7 +104,10 @@ backfill took 13.007 s, the rollback 0.001 s, and a simulated failed swap restor
 previous directory in 0.002 s with no residual backup. A second run forced report
 publication to fail after the swap: `BackfillError` named the backup, no reports were
 published, and the prior 15-file snapshot restored in 0.002 s with all digests matching.
-See [`OPERATIONAL_VALIDATION.md`](OPERATIONAL_VALIDATION.md) for the method and the limits
+A post-remediation copy drill then exercised the shared lock and retention: 44,323 orders,
+14/14 rebuilt files byte-identical, 9.453 s, two old backups pruned, and the retained
+sentinel present in the backup. See
+[`OPERATIONAL_VALIDATION.md`](OPERATIONAL_VALIDATION.md) for the method and the limits
 of that evidence.
 
 ## 4. After a real interruption
@@ -126,9 +132,10 @@ by the stage that produces them.
 
 ## 6. What is not covered
 
-- There is no cross-host lock; two `clean` or `backfill` runs against the same
-  directory can race.
-- Report publication after the swap is per-file, not a single atomic directory swap.
-- Backups are not pruned automatically.
+- The CLI writer lock is local to one filesystem; network filesystems may not honor it,
+  and direct library calls are not locked.
+- Report publication rolls back the managed set on failure, but it is not one atomic
+  directory rename.
+- Backups are pruned to the five newest by default; `--keep-backups N` changes the bound.
 - Failure injection covers the cleaning pipeline only; EDA and insight stages fail
   closed by validation rather than by injected checkpoints.

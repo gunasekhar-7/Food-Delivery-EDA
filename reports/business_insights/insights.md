@@ -1,7 +1,7 @@
 # Business Insights
 
-**Generated:** 2026-11-08T16:16:37Z  
-**Input:** `data/processed/` and `C:/Projects/Food Delivery EDA/reports/eda/eda_metrics.json`  
+**Generated:** 2026-11-12T08:21:16Z  
+**Input:** `data/processed/` and `C:/Projects/data science/Food Delivery EDA/reports/eda/eda_metrics.json`  
 **Snapshot:** 44,323 orders, 40,304 delivered
 
 ## Executive summary

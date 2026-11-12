@@ -51,12 +51,13 @@ with the published EDA snapshot.
 ## 6. Reproducibility and tests
 
 - `st.cache_data` caches only the snapshot load, keyed by the three input paths.
-- `tests/test_dashboard.py` covers 13 cases: KPI denominators, filters, hourly profile,
+- `tests/test_dashboard.py` covers 16 cases: KPI denominators, filters, hourly profile,
   outcome mix, volume guard, insight flattening, reconciliation, formatting, artefact
-  loading, chart construction, the launch command and environment, and a Streamlit
-  `AppTest` render of the real app against temporary fixture Parquet data.
-- The AppTest runs in CI with the rest of `pytest`, before dataset generation, so the
-  dashboard cannot silently stop executing.
+  loading, chart construction, the launch command and environment, a Streamlit `AppTest`
+  render of the real app against temporary fixture Parquet data, and an in-process render
+  that exposes the app's lines to `pytest-cov`.
+- Both renders run in CI with the rest of `pytest`, before dataset generation, so the
+  dashboard cannot silently stop executing; the app is measured at 91% line coverage.
 
 ## 7. Path overrides
 

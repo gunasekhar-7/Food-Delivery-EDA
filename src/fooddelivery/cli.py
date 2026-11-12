@@ -30,7 +30,8 @@ import pandas as pd
 from fooddelivery.analysis.eda import run_eda
 from fooddelivery.analysis.prep import MIN_ORDERS_FOR_RANKING
 from fooddelivery.audit import audit_documentation, render_documentation_audit
-from fooddelivery.backfill import backfill_processed
+from fooddelivery.backfill import backfill_processed, snapshot_lock
+from fooddelivery.benchmark import run_benchmark
 from fooddelivery.cleaning.pipeline import run_cleaning
 from fooddelivery.config import load_settings
 from fooddelivery.docs_builder import render_data_dictionary
@@ -59,6 +60,20 @@ from fooddelivery.validation.schema import validate_required_columns
 
 def _print(payload: dict[str, Any]) -> None:
     print(json.dumps(payload, indent=2, sort_keys=True, default=str))
+
+
+def _write_failure_manifest(command: str, exc: BaseException, exit_code: int) -> None:
+    """Record a failed CLI run even when no command-level manifest was written."""
+    try:
+        settings = load_settings()
+        manifest = RunManifest(command=command)
+        manifest.status = "failed"
+        manifest.exit_code = exit_code
+        manifest.error = f"{type(exc).__name__}: {exc}"
+        manifest.notes.append("Failure manifest written by the CLI error handler")
+        manifest.write(settings.path("logs"), command)
+    except Exception:
+        pass
 
 
 def cmd_generate(args: argparse.Namespace) -> int:
@@ -179,6 +194,8 @@ def cmd_verify(args: argparse.Namespace) -> int:
     report_path.write_text(_render_verification_report(report, ok), encoding="utf-8")
 
     manifest = RunManifest(command="verify")
+    manifest.status = "ok" if ok else "failed"
+    manifest.exit_code = 0 if ok else 1
     manifest.parameters = {"ok": ok, "problems": len(report["problems"])}
     manifest.outputs = {"report": report_path.as_posix()}
     manifest.write(settings.path("logs"), "verify")
@@ -254,15 +271,22 @@ def cmd_clean(args: argparse.Namespace) -> int:
     logger, _ = configure_run_logging(settings.path("logs"), "clean")
 
     fail_at = args.fail_at or FailureInjection.from_environment().checkpoint
-    result = run_cleaning(
-        raw_dir=Path(args.raw_dir) if args.raw_dir else None,
-        processed_dir=Path(args.processed_dir) if args.processed_dir else None,
-        reports_dir=Path(args.reports_dir) if args.reports_dir else None,
-        settings=settings,
-        fail_at=fail_at,
+    processed = (
+        Path(args.processed_dir) if args.processed_dir else settings.path("processed")
     )
+    processed.parent.mkdir(parents=True, exist_ok=True)
+    with snapshot_lock(processed):
+        result = run_cleaning(
+            raw_dir=Path(args.raw_dir) if args.raw_dir else None,
+            processed_dir=processed,
+            reports_dir=Path(args.reports_dir) if args.reports_dir else None,
+            settings=settings,
+            fail_at=fail_at,
+        )
 
     run = RunManifest(command="clean")
+    run.status = "ok" if result.ok else "failed"
+    run.exit_code = 0 if result.ok else 1
     run.parameters = {
         "raw_dir": (Path(args.raw_dir) if args.raw_dir else settings.path("raw")).as_posix(),
         "steps": len(result.records),
@@ -382,12 +406,14 @@ def cmd_backfill(args: argparse.Namespace) -> int:
         settings=settings,
         keep_backup=not args.no_backup,
         fail_at=fail_at,
+        backup_retention=args.keep_backups,
     )
 
     run = RunManifest(command="backfill")
     run.parameters = {
         "raw_dir": (Path(args.raw_dir) if args.raw_dir else settings.path("raw")).as_posix(),
         "keep_backup": not args.no_backup,
+        "keep_backups": args.keep_backups,
         "fail_at": fail_at,
     }
     run.outputs = result.summary()
@@ -412,15 +438,16 @@ def cmd_audit(args: argparse.Namespace) -> int:
     target.write_text(render_documentation_audit(findings), encoding="utf-8")
 
     manifest = RunManifest(command="audit")
+    passed = sum(1 for finding in findings if finding.ok)
+    ok = passed == len(findings)
+    manifest.status = "ok" if ok else "failed"
+    manifest.exit_code = 0 if ok else 1
     manifest.parameters = {
         "checks": len(findings),
-        "failed": sum(1 for finding in findings if not finding.ok),
+        "failed": len(findings) - passed,
     }
     manifest.outputs = {"report": target.as_posix()}
     manifest.write(settings.path("logs"), "audit")
-
-    passed = sum(1 for finding in findings if finding.ok)
-    ok = passed == len(findings)
     _print(
         {
             "report": target.as_posix(),
@@ -432,6 +459,31 @@ def cmd_audit(args: argparse.Namespace) -> int:
     )
     logger.info("Documentation audit: %s/%s checks passed", passed, len(findings))
     return 0 if ok else 1
+
+
+def cmd_benchmark(args: argparse.Namespace) -> int:
+    """Compare the cleaned snapshot against the real public Zomato dataset."""
+    settings = load_settings()
+    logger, _ = configure_run_logging(settings.path("logs"), "benchmark")
+    result = run_benchmark(
+        source_path=Path(args.input) if args.input else None,
+        processed_dir=Path(args.processed_dir) if args.processed_dir else None,
+        reports_dir=Path(args.reports_dir) if args.reports_dir else None,
+        settings=settings,
+        refresh=bool(args.refresh),
+    )
+    manifest = RunManifest(command="benchmark")
+    manifest.parameters = {"input": args.input, "refresh": bool(args.refresh)}
+    manifest.outputs = {
+        "report": result.report_path.as_posix(),
+        "metrics": result.metrics_path.as_posix(),
+    }
+    log_path = manifest.write(settings.path("logs"), "benchmark")
+    summary = result.summary()
+    summary["run_log"] = log_path.as_posix()
+    _print(summary)
+    logger.info("Benchmark complete: %s Zomato rows", summary["zomato_rows"])
+    return 0
 
 
 def cmd_dashboard(args: argparse.Namespace) -> int:
@@ -519,6 +571,13 @@ def build_parser() -> argparse.ArgumentParser:
         help="Delete the previous snapshot after a successful swap",
     )
     backfill.add_argument(
+        "--keep-backups",
+        type=int,
+        default=5,
+        metavar="N",
+        help="Keep at most N snapshot backups (default: 5)",
+    )
+    backfill.add_argument(
         "--fail-at",
         choices=CHECKPOINTS,
         default=None,
@@ -572,6 +631,15 @@ def build_parser() -> argparse.ArgumentParser:
     audit = subparsers.add_parser("audit", help="Verify the structural documentation claims")
     audit.set_defaults(func=cmd_audit)
 
+    benchmark = subparsers.add_parser(
+        "benchmark", help="Benchmark delay structure against the real public Zomato dataset"
+    )
+    benchmark.add_argument("--input", default=None, help="Optional local Zomato CSV path")
+    benchmark.add_argument("--processed-dir", default=None, help="Directory of the cleaned snapshot")
+    benchmark.add_argument("--reports-dir", default=None, help="Directory for benchmark output")
+    benchmark.add_argument("--refresh", action="store_true", help="Re-download the cached public CSV")
+    benchmark.set_defaults(func=cmd_benchmark)
+
     return parser
 
 
@@ -582,14 +650,16 @@ def main(argv: Sequence[str] | None = None) -> int:
     try:
         return int(args.func(args))
     except InjectedFailure as exc:
+        _write_failure_manifest(args.command, exc, 3)
         print(f"error: {exc}", file=sys.stderr)
         return 3
-    except FileNotFoundError as exc:
+    except (FileNotFoundError, ValueError, RuntimeError) as exc:
+        _write_failure_manifest(args.command, exc, 2)
         print(f"error: {exc}", file=sys.stderr)
         return 2
-    except RuntimeError as exc:
-        print(f"error: {exc}", file=sys.stderr)
-        return 2
+    except Exception as exc:
+        _write_failure_manifest(args.command, exc, 1)
+        raise
 
 
 if __name__ == "__main__":  # pragma: no cover

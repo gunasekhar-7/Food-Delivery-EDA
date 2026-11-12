@@ -2,7 +2,10 @@
 
 from __future__ import annotations
 
+import importlib
+import json
 import sys
+from datetime import date
 from pathlib import Path
 
 import pandas as pd
@@ -47,6 +50,69 @@ def _write_processed(root: Path) -> Path:
     for name, table in tables().items():
         table.to_parquet(processed / f"{name}.parquet", index=False)
     return processed
+
+
+def _write_analysis_artifacts(root: Path) -> tuple[Path, Path]:
+    eda = {
+        "performance": {
+            "stages": [
+                {
+                    "stage": "Preparation",
+                    "mean_min": 17.9,
+                    "median_min": 17.3,
+                    "share_of_total_pct": 49.9,
+                },
+                {
+                    "stage": "Last mile",
+                    "mean_min": 20.4,
+                    "median_min": 19.1,
+                    "share_of_total_pct": 50.1,
+                },
+            ]
+        }
+    }
+    insights = {
+        "reconciliation": [{"metric": "orders", "match": True}],
+        "insights": [
+            {
+                "rank": 1,
+                "insight_id": "IN01",
+                "status": "actionable",
+                "title": "Late orders cost stars",
+                "finding": "Late deliveries rate lower than on-time deliveries.",
+                "evidence": ["Late mean 3.0 vs 4.5 on time."],
+                "population": {"orders": 10, "label": "late deliveries"},
+                "cost": {
+                    "revenue_exposed_inr": 1000.0,
+                    "excess_late_minutes": 25.0,
+                    "rating_lift_stars": 0.1,
+                },
+                "confidence": "high",
+                "confidence_basis": "Ten late orders with ratings.",
+                "caveats": ["Ratings are non-response-prone."],
+                "recommendation": "Protect the ETA and track the rating gap.",
+            },
+            {
+                "rank": 0,
+                "insight_id": "IN02",
+                "status": "not_supported",
+                "title": "Supply does not explain zones",
+                "finding": "Rider supply does not separate slow zones.",
+                "evidence": ["Slow and fast zones overlap on supply."],
+                "population": {"orders": 5, "label": "zone-hours"},
+                "cost": {},
+                "confidence": "medium",
+                "confidence_basis": "Five zone-hours.",
+                "caveats": [],
+                "recommendation": "Keep this as a negative result.",
+            },
+        ],
+    }
+    eda_path = root / "eda_metrics.json"
+    insights_path = root / "insights.json"
+    eda_path.write_text(json.dumps(eda), encoding="utf-8")
+    insights_path.write_text(json.dumps(insights), encoding="utf-8")
+    return eda_path, insights_path
 
 
 def test_kpis_use_the_delivered_denominator(frame: pd.DataFrame) -> None:
@@ -218,6 +284,27 @@ def test_launch_command_and_environment(tmp_path: Path) -> None:
     assert env[INSIGHTS_ENV] == str(tmp_path / "insights.json")
 
 
+def test_app_module_runs_in_process(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Exercise the real script in the main thread so line coverage is measured.
+
+    Streamlit's AppTest executes the script in an isolated runner, which does
+    not expose its lines to pytest-cov. Importing the module in-process covers
+    the same render path and complements the AppTest assertions.
+    """
+    processed = _write_processed(tmp_path)
+    eda_path, insights_path = _write_analysis_artifacts(tmp_path)
+    monkeypatch.setenv(PROCESSED_ENV, str(processed))
+    monkeypatch.setenv(EDA_ENV, str(eda_path))
+    monkeypatch.setenv(INSIGHTS_ENV, str(insights_path))
+
+    module_name = "fooddelivery.visualization.app"
+    sys.modules.pop(module_name, None)
+    module = importlib.import_module(module_name)
+    assert callable(module.main)
+
+
 def test_streamlit_app_renders_with_fixture_data(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -229,7 +316,61 @@ def test_streamlit_app_renders_with_fixture_data(
     app = AppTest.from_file(str(APP_PATH), default_timeout=60).run()
     assert not app.exception, [str(error.value) for error in app.exception]
     assert app.title[0].value == "Food Delivery Operations"
+    assert len(app.tabs) == 4
     labels = [metric.label for metric in app.metric]
     assert "Orders" in labels
     assert "Late" in labels
     assert any("8" in str(metric.value) for metric in app.metric)
+    infos = [str(message.value) for message in app.info]
+    assert any("Stage mix is unavailable" in message for message in infos)
+    assert any("No insight catalogue found" in message for message in infos)
+
+
+def test_streamlit_app_renders_published_analysis_artifacts(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    processed = _write_processed(tmp_path)
+    eda_path, insights_path = _write_analysis_artifacts(tmp_path)
+    monkeypatch.setenv(PROCESSED_ENV, str(processed))
+    monkeypatch.setenv(EDA_ENV, str(eda_path))
+    monkeypatch.setenv(INSIGHTS_ENV, str(insights_path))
+
+    app = AppTest.from_file(str(APP_PATH), default_timeout=60).run()
+    assert not app.exception, [str(error.value) for error in app.exception]
+    assert len(app.tabs) == 4
+    labels = [metric.label for metric in app.metric]
+    assert "Affected orders" in labels
+    assert "Revenue exposed" in labels
+    assert "Confidence" in labels
+    success = [str(message.value) for message in app.success]
+    assert any("1/1 insight metrics reconcile" in message for message in success)
+    subheaders = [str(message.value) for message in app.subheader]
+    assert any("Late orders cost stars" in message for message in subheaders)
+    expanders = [str(message.label) for message in app.expander]
+    assert any("Supply does not explain zones" in message for message in expanders)
+    assert not any("Stage mix is unavailable" in str(message.value) for message in app.info)
+
+
+def test_streamlit_app_filters_recompute_the_views(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    processed = _write_processed(tmp_path)
+    eda_path, insights_path = _write_analysis_artifacts(tmp_path)
+    monkeypatch.setenv(PROCESSED_ENV, str(processed))
+    monkeypatch.setenv(EDA_ENV, str(eda_path))
+    monkeypatch.setenv(INSIGHTS_ENV, str(insights_path))
+
+    app = AppTest.from_file(str(APP_PATH), default_timeout=60).run()
+    assert not app.exception, [str(error.value) for error in app.exception]
+
+    app.sidebar.multiselect[1].select("Z2")
+    app.sidebar.date_input[0].set_value((date(2024, 1, 2), date(2024, 1, 2)))
+    app.sidebar.slider[0].set_value(100)
+    app.run()
+
+    assert not app.exception, [str(error.value) for error in app.exception]
+    orders = [metric for metric in app.metric if metric.label == "Orders"]
+    assert orders and orders[0].value == "1"
+    infos = [str(message.value) for message in app.info]
+    assert any("No zone clears" in message for message in infos)
+    assert any("No restaurant clears" in message for message in infos)

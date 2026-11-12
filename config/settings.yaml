@@ -6,8 +6,10 @@ paths:
   reference: data/reference
   staging: data/staging
   processed: data/processed
+  external: data/external
   sample: data/sample
   reports: reports
+  benchmark: reports/benchmark
   figures: reports/figures
   logs: reports/logs
   quality: reports/quality

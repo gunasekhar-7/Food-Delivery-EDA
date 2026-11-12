@@ -1,0 +1,44 @@
+{
+  "generated_at": "2026-11-12T08:18:18Z",
+  "platform": {
+    "delivered_rows": 40304,
+    "distance_spearman_rho": 0.555,
+    "festival_yes_minus_no_min": -0.66,
+    "jam_over_low_ratio": 1.24,
+    "mean_total_time_min": 35.82,
+    "median_distance_km": 1.69,
+    "median_last_mile_min": 8.2,
+    "median_total_time_min": 31.93,
+    "p90_total_time_min": 55.99,
+    "traffic_mean_min": {
+      "High": 37.72,
+      "Jam": 40.68,
+      "Low": 32.73,
+      "Medium": 34.49
+    },
+    "weather_adverse_minus_clear_min": 0.66
+  },
+  "source_path": "data/external/zomato_operations.csv",
+  "source_sha256": "a76ed049cd698b189797b180ffce60dcdad7b45b99729cd171b5562ec585eb0c",
+  "source_url": "https://huggingface.co/datasets/allenborochin/zomato_delivery_EDA/resolve/main/zomato_cleaned.csv",
+  "zomato": {
+    "adverse_weather_mean_min": 27.42,
+    "distance_spearman_rho": 0.321,
+    "festival_yes_minus_no_min": 19.27,
+    "jam_over_low_ratio": 1.46,
+    "mean_time_min": 26.58,
+    "median_distance_km": 9.22,
+    "median_time_min": 26.0,
+    "monotonic_traffic": true,
+    "p90_time_min": 40.0,
+    "rows": 38964,
+    "sunny_mean_min": 22.2,
+    "traffic_mean_min": {
+      "High": 27.41,
+      "Jam": 31.44,
+      "Low": 21.5,
+      "Medium": 26.93
+    },
+    "weather_adverse_minus_sunny_min": 5.22
+  }
+}

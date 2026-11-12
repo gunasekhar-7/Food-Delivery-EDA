@@ -14,12 +14,12 @@
     "delivered": 40304,
     "orders": 44323
   },
-  "generated_at": "2026-11-08T16:16:37Z",
+  "generated_at": "2026-11-12T08:21:16Z",
   "input": {
     "aov_inr": 476.91,
-    "eda_metrics": "C:/Projects/Food Delivery EDA/reports/eda/eda_metrics.json",
+    "eda_metrics": "C:/Projects/data science/Food Delivery EDA/reports/eda/eda_metrics.json",
     "min_orders": 100,
-    "processed_dir": "C:/Projects/Food Delivery EDA/data/processed"
+    "processed_dir": "C:/Projects/data science/Food Delivery EDA/data/processed"
   },
   "insights": [
     {

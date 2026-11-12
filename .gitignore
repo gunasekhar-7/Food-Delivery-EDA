@@ -3,6 +3,8 @@ data/raw/
 data/reference/
 data/staging/
 data/processed/
+data/external/
+data/.*.lock
 !data/sample/
 !data/raw/.gitkeep
 !data/reference/.gitkeep

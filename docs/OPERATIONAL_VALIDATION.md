@@ -92,11 +92,13 @@ therefore properties of the filesystem, not of the cleaning pipeline. The 13.007
 
 ## What this does not prove
 
-- **Partial report publication.** The forced failure is raised before `_publish_reports`
-  copies anything. A failure after some report files were already replaced is not
-  simulated at either scale.
-- **Concurrency.** Two `clean` or `backfill` runs against one directory are still
-  unguarded; there is no cross-host or cross-process lock.
+- **Partial report publication at full scale.** The full-scale forced failure is raised
+  before `_publish_reports` copies anything. Transactional rollback after a partial copy
+  is covered at fixture scale by
+  `test_partial_report_failure_restores_previous_report_set`, not at full scale.
+- **Concurrency.** The CLI `clean` and `backfill` paths share a local OS-level lock;
+  competing writers are covered at fixture scale. Cross-host and network-filesystem
+  locking are not tested.
 - **Other filesystems and operating systems.** Timings and rename behaviour were measured
   on local NTFS only.
 - **Downstream refresh.** The drill rebuilt `data/processed/` and its cleaning reports; it
@@ -104,8 +106,20 @@ therefore properties of the filesystem, not of the cleaning pipeline. The 13.007
 - **Real resource failures.** Disk-full, permission and network-share failures were not
   simulated; the failed swap used a missing staging directory and the report failure was
   injected at the function boundary.
-- **Backup retention.** Backups are intentionally retained and are not pruned by this
-  drill or by the CLI.
+- **Backup retention under failure.** The post-remediation drill exercised pruning on a
+  successful publication (two old backups pruned, two retained). Retention after a failed
+  report publication is not separately exercised at full scale.
+
+## Post-remediation lock/retention drill
+
+On 2026-11-08 a fresh copy of the 44,323-order snapshot was rebuilt with the shared lock
+and `backup_retention=2`. The copy contained a sentinel and three synthetic old backups.
+The rebuild completed in 9.453 s, produced 14/14 digests identical to the source snapshot,
+left the lock file in place, published all five managed reports, retained two backups
+(the current one plus the newest synthetic), pruned the other two, and preserved the
+sentinel in the retained backup. This is a single laptop run, not a benchmark; it proves
+the lock and pruning paths execute on the real dataset, not that every filesystem
+supports the lock.
 
 ## Reproducing
 

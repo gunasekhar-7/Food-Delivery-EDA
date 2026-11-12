@@ -119,7 +119,13 @@ def check_duration_consistency(
     ]
     available = [column for column in stages if column in frame.columns]
     total = pd.to_numeric(frame["total_time_min"], errors="coerce")
-    component_sum = sum(pd.to_numeric(frame[column], errors="coerce") for column in available)
+    if available:
+        component_sum = sum(
+            (pd.to_numeric(frame[column], errors="coerce") for column in available),
+            pd.Series(0.0, index=frame.index),
+        )
+    else:
+        component_sum = pd.Series(np.nan, index=frame.index)
     inconsistent = total.notna() & component_sum.notna() & ((total - component_sum).abs() > tolerance)
 
     frame["duration_inconsistent"] = inconsistent

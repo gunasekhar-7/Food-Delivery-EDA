@@ -52,6 +52,7 @@ STALE_MARKERS = (
 
 COMMAND_PATTERN = re.compile(r"python -m fooddelivery\.cli ([a-z]+)")
 LINK_PATTERN = re.compile(r"\]\((docs/[^)\s]+\.md)\)")
+GENERATED_LINKS = {"docs/DOCUMENTATION_AUDIT.md"}
 
 
 @dataclass(frozen=True)
@@ -137,7 +138,7 @@ def audit_documentation(root: Path | None = None) -> list[AuditFinding]:
         )
     )
 
-    links = sorted(set(LINK_PATTERN.findall(readme)))
+    links = sorted(set(LINK_PATTERN.findall(readme)) - GENERATED_LINKS)
     broken = [link for link in links if not (root / link).is_file()]
     findings.append(
         AuditFinding(

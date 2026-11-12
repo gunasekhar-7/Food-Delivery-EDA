@@ -2,8 +2,12 @@
 
 from __future__ import annotations
 
+import tomllib
 from pathlib import Path
 
+import pytest
+
+from fooddelivery import config as config_module
 from fooddelivery.config import load_generation_config, load_settings, project_root
 
 ROOT = project_root()
@@ -53,6 +57,15 @@ def test_generation_config_declares_assumptions() -> None:
     }
 
 
+def test_package_metadata_matches_runtime_contract() -> None:
+    metadata = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))
+    project = metadata["project"]
+    dependencies = " ".join(project["dependencies"]).lower()
+    for package in ("pyarrow", "matplotlib", "seaborn"):
+        assert package in dependencies, f"missing runtime dependency: {package}"
+    assert project["requires-python"] == ">=3.11"
+
+
 def test_required_documentation_exists() -> None:
     required = [
         "README.md",
@@ -72,3 +85,11 @@ def test_required_documentation_exists() -> None:
     ]
     missing = [name for name in required if not (ROOT / name).is_file()]
     assert missing == [], f"missing documentation: {missing}"
+
+
+def test_project_root_falls_back_to_cwd_for_non_editable_install(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    monkeypatch.delenv("FOODDELIVERY_ROOT", raising=False)
+    monkeypatch.setattr(config_module, "_DEFAULT_ROOT", tmp_path / "site-packages")
+    assert project_root() == Path.cwd().resolve()

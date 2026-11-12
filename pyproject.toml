@@ -7,7 +7,7 @@ name = "fooddelivery"
 version = "0.1.0"
 description = "Food Delivery Analytics & Operational Intelligence - end-to-end analytics platform"
 readme = "README.md"
-requires-python = ">=3.10"
+requires-python = ">=3.11"
 license = "MIT"
 authors = [{ name = "Food Delivery Analytics Project" }]
 
@@ -19,6 +19,9 @@ dependencies = [
     "PyYAML>=6.0",
     "streamlit>=1.67",
     "altair>=6.0",
+    "pyarrow>=26.0",
+    "matplotlib>=3.9",
+    "seaborn>=0.13",
 ]
 
 [project.scripts]
@@ -50,7 +53,7 @@ ignore = ["E501"]
 # imports are treated as Any; everything written in this project is annotated.
 [tool.mypy]
 python_version = "3.11"
-files = ["src/fooddelivery"]
+files = ["src/fooddelivery", "tests"]
 warn_unused_configs = true
 disallow_untyped_defs = true
 disallow_incomplete_defs = true

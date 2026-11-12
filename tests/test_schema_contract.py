@@ -5,6 +5,7 @@ from __future__ import annotations
 import pandas as pd
 import pytest
 
+from fooddelivery.config import load_cleaning_config
 from fooddelivery.validation.schema import (
     SchemaContractError,
     assert_valid,
@@ -96,3 +97,13 @@ def test_structural_check_flags_extra_columns() -> None:
     frame["surprise"] = 1
     problems = validate_required_columns(frame, "zones")
     assert any("unexpected extra columns" in problem for problem in problems)
+
+
+def test_cleaning_bounds_fit_within_schema_bounds() -> None:
+    order_columns = schema()["tables"]["orders"]["columns"]
+    for column, limits in load_cleaning_config()["bounds"].items():
+        spec = order_columns[column]
+        if "min" in spec:
+            assert float(limits["min"]) >= float(spec["min"]), column
+        if "max" in spec:
+            assert float(limits["max"]) <= float(spec["max"]), column

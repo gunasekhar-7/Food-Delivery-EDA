@@ -17,10 +17,10 @@ assumptions:
 bounds:
   distance_km: { min: 0.3, max: 25.0 }
   preparation_time_min: { min: 1.0, max: 120.0 }
-  rider_assignment_wait_min: { min: 0.0, max: 60.0 }
-  pickup_wait_min: { min: 0.0, max: 60.0 }
-  last_mile_time_min: { min: 0.5, max: 180.0 }
-  total_time_min: { min: 3.0, max: 240.0 }
+  rider_assignment_wait_min: { min: 0.0, max: 30.0 }
+  pickup_wait_min: { min: 0.0, max: 30.0 }
+  last_mile_time_min: { min: 0.5, max: 120.0 }
+  total_time_min: { min: 3.0, max: 180.0 }
 
 consistency:
   duration_sum_tolerance_min: 1.0

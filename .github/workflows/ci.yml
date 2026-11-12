@@ -35,6 +35,12 @@ jobs:
           pip install -r requirements-dev.txt
           pip install -e . --no-deps
 
+      - name: Verify package installation
+        run: |
+          pip install .
+          fooddelivery --help > /dev/null
+          pip install -e . --no-deps
+
       - name: Lint
         run: ruff check src tests
 
@@ -50,9 +56,9 @@ jobs:
           python -m fooddelivery.cli verify
           python -m fooddelivery.cli clean
           python -m fooddelivery.cli profile
+          python -m fooddelivery.cli backfill --no-backup
           python -m fooddelivery.cli eda
           python -m fooddelivery.cli insights
-          python -m fooddelivery.cli backfill --no-backup
           python -m fooddelivery.cli audit
 
       - name: Execute notebooks

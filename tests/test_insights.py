@@ -82,6 +82,7 @@ def test_rating_insight_uses_the_measured_counterfactual(evidence: Evidence) -> 
     assert rating.population == 3
     assert rating.metrics["mean_on_time"] == 4.5
     assert rating.metrics["mean_late"] == 3.0
+    assert "1.50 stars" in rating.title
     assert rating.cost["rating_lift_stars"] == 0.75
 
 
