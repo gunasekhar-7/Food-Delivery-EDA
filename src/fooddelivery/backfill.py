@@ -79,8 +79,7 @@ def _acquire_snapshot_lock(processed: Path) -> Any:
             handle.flush()
         handle.seek(0)
         if os.name == "nt":
-            import msvcrt
-
+            msvcrt = importlib.import_module("msvcrt")
             msvcrt.locking(handle.fileno(), msvcrt.LK_NBLCK, 1)
         else:
             fcntl = importlib.import_module("fcntl")
@@ -96,8 +95,7 @@ def _acquire_snapshot_lock(processed: Path) -> Any:
 def _release_snapshot_lock(handle: Any) -> None:
     try:
         if os.name == "nt":
-            import msvcrt
-
+            msvcrt = importlib.import_module("msvcrt")
             handle.seek(0)
             msvcrt.locking(handle.fileno(), msvcrt.LK_UNLCK, 1)
         else:
